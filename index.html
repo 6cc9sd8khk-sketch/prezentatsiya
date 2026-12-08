@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дело первой парты</title>
+<meta name="claude:search" content="Кинематографичная веб-презентация в стиле секретного расследования ФБР о том, как первая парта влияет на результаты тестов студентов. Одиннадцать слайдов-улик листаются стрелками или кликом: заставка доступа к архиву, штампы TOP SECRET, печатная машинка, видеонаблюдение, детектор лжи и доска с красными нитями. Тёмная палитра с бумажными карточками и красными печатями, похоже на досье или заставку фильма.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a student talk staged as a declassified FBI case file, played like a film opening
+   IDEA a secret case dossier on a dark desk: evidence photos, stamps, interrogation, surveillance, a string board
+   PICTURE each slide's evidence drawn large: crime-scene photo, row chart, lineup + polygraph, CCTV, red-string board
+   COLOUR desk black #0F1114, paper #EFF0EB, stamp red #BE2A2A, tape gold #DEB84C, verdict green #5A9673
+   TYPE Oswald for titles and stamps, IBM Plex Mono for typed file text, IBM Plex Sans for reading
+   LAYOUT fixed 1600x900 film frame scaled to the screen; header and footer of the case file stay, slides cut between */
+:root{color-scheme:dark;--bg:#0F1114;--desk:#15181d;--panel:#1A1D22;--line:#2c3037;--paper:#EFF0EB;--ink:#e4e5e0;--mute:#A0A5AA;--red:#BE2A2A;--deep:#70181B;--gold:#DEB84C;--green:#5A9673;--mono:'IBM Plex Mono',ui-monospace,monospace;--sans:'IBM Plex Sans',system-ui,sans-serif;--head:'Oswald','Arial Narrow',sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#060708;overflow:hidden}
+body{color:var(--ink);font:22px/1.4 var(--sans);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--k,1));background:var(--bg);overflow:hidden;user-select:none}
+#view{position:absolute;inset:0;perspective:2400px}
+.slide{position:absolute;inset:0;padding:104px 80px 84px;visibility:hidden;background:radial-gradient(120% 90% at 50% 40%,#171a20 0%,var(--bg) 70%)}
+.slide.cur,.slide.flip,.slide.zout{visibility:visible}
+.slide.flip{z-index:5;transform-origin:0 50%;animation:flip .75s cubic-bezier(.6,0,.4,1) both;backface-visibility:hidden}
+.slide.zout{z-index:5;animation:zout .7s cubic-bezier(.5,0,.3,1) both}
+.slide.zin{animation:zin .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes flip{to{transform:rotateY(-98deg)}}
+@keyframes zout{to{transform:scale(1.4);opacity:0}}
+@keyframes zin{from{transform:scale(.86);opacity:0}}
+/* case-file chrome */
+.hd,.ft{position:absolute;left:0;right:0;z-index:20;display:flex;align-items:center;gap:18px;padding:0 40px;font:500 15px/1 var(--mono);letter-spacing:.06em;color:var(--mute)}
+.hd{top:0;height:72px;border-bottom:1px solid var(--line);background:linear-gradient(#0b0c0f,#0b0c0fcc)}
+.ft{bottom:0;height:64px;border-top:1px solid var(--line);background:linear-gradient(#0b0c0fcc,#0b0c0f)}
+.hd b{color:var(--paper);font:700 20px/1 var(--head);letter-spacing:.08em}
+.hd .sp,.ft .sp{flex:1}
+.hd .file{color:var(--red);font-weight:600}
+#prog{position:absolute;left:0;bottom:-1px;height:2px;background:var(--red);width:0;transition:width .6s ease}
+.rec{color:var(--paper);display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.rec i{width:12px;height:12px;border-radius:50%;background:var(--red);animation:blink 1.2s steps(1) infinite}
+.ft button{font:600 14px/1 var(--mono);letter-spacing:.06em;color:var(--paper);background:#1a1d22;border:1px solid #3a3f47;height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+.ft button:hover{border-color:var(--red);color:#fff}
+.ft button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ft button[aria-pressed=true]{background:var(--deep);border-color:var(--red)}
+#code{color:var(--gold)}
+/* overlays */
+#lbT,#lbB{position:absolute;left:0;right:0;height:452px;background:#000;z-index:60;transform:scaleY(0);transition:transform .3s cubic-bezier(.7,0,.3,1)}
+#lbT{top:0;transform-origin:top}#lbB{bottom:0;transform-origin:bottom}
+#stage.shut #lbT,#stage.shut #lbB{transform:scaleY(1)}
+#rd{position:absolute;inset:0;z-index:60;background:#050506;clip-path:inset(0 100% 0 0);pointer-events:none;overflow:hidden;display:grid;align-content:center;gap:18px}
+#rd.in{clip-path:inset(0 0 0 0);transition:clip-path .42s cubic-bezier(.7,0,.3,1)}
+#rd.out{clip-path:inset(0 0 0 100%);transition:clip-path .48s cubic-bezier(.7,0,.3,1)}
+#rd div{font:700 64px/1 var(--head);letter-spacing:.2em;color:var(--red);white-space:nowrap;opacity:.9}
+#rd div:nth-child(2){color:#222;margin-left:-200px}
+#fl{position:absolute;inset:0;z-index:70;background:#fff;opacity:0;pointer-events:none}
+#fl.f{animation:fl .5s ease-out}
+@keyframes fl{0%{opacity:.95}100%{opacity:0}}
+#bk{position:absolute;inset:0;z-index:65;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+#bk.on{opacity:1}
+#gls{position:absolute;inset:0;z-index:55;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,#BE2A2A33 0 3px,transparent 3px 9px,#3fd0ff22 9px 11px,transparent 11px 23px)}
+#stage.gl #gls{opacity:1;animation:gls .6s steps(5) both}
+#stage.gl #view{animation:gl .6s steps(1) both}
+@keyframes gl{0%{transform:none}12%{transform:translate(-18px,0) skewX(8deg);clip-path:inset(8% 0 55% 0)}24%{transform:translate(14px,4px);clip-path:inset(40% 0 22% 0)}36%{transform:translate(-6px,-3px) skewX(-6deg);clip-path:inset(0 0 70% 0)}48%{transform:translate(20px,0);clip-path:inset(62% 0 4% 0)}60%{transform:translate(-10px,0);clip-path:inset(20% 0 40% 0)}74%{transform:translate(4px,0);clip-path:none}100%{transform:none;clip-path:none}}
+@keyframes gls{0%{transform:translateY(0)}50%{transform:translateY(40px)}100%{transform:translateY(-30px);opacity:0}}
+#view.shake{animation:shake .38s cubic-bezier(.3,.7,.4,1)}
+@keyframes shake{20%{transform:translate(-7px,5px) rotate(-.25deg)}45%{transform:translate(6px,-4px)}70%{transform:translate(-3px,2px)}}
+#grain{position:absolute;inset:-60%;z-index:80;pointer-events:none;background-image:var(--noise);opacity:.075;animation:grain .9s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-8%,6%)}40%{transform:translate(5%,-9%)}60%{transform:translate(-11%,-3%)}80%{transform:translate(9%,10%)}100%{transform:translate(2%,-6%)}}
+#vig{position:absolute;inset:0;z-index:79;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#000a 100%)}
+#scr{position:absolute;top:0;bottom:0;width:2px;left:30%;z-index:78;background:#fff2;pointer-events:none;animation:scr 7s steps(1) infinite}
+@keyframes scr{0%,100%{opacity:0}31%{opacity:1;left:23%}33%{opacity:0}62%{opacity:.8;left:71%}63%{opacity:0}}
+/* shared reveal motion */
+.r,.pop,.drop{opacity:0}
+.on .r{animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
+.on .pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)}
+.on .drop{animation:drop .8s cubic-bezier(.3,1.35,.5,1) both;animation-delay:var(--d,0ms)}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:var(--t,none)}}
+@keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:var(--t,none)}}
+@keyframes drop{from{opacity:0;transform:translateY(-90px) rotate(-6deg)}to{opacity:1;transform:var(--t,none)}}
+.g-grow,.g-pop,.g-drop{transform-box:fill-box}
+.g-grow{transform-origin:0 50%;transform:scaleX(0)}
+.on .g-grow{animation:growx .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
+@keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.g-pop{transform-origin:50% 50%;opacity:0}
+.on .g-pop{animation:gpop .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms)}
+@keyframes gpop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.g-fade{opacity:0}
+.on .g-fade{animation:gfade .6s ease both;animation-delay:var(--d,0ms)}
+@keyframes gfade{to{opacity:1}}
+.g-drop{opacity:0}
+.on .g-drop{animation:gdrop .75s cubic-bezier(.3,1.4,.5,1) both;animation-delay:var(--d,0ms)}
+@keyframes gdrop{from{transform:translateY(-70px);opacity:0}to{transform:none;opacity:1}}
+.g-draw{stroke-dasharray:1;stroke-dashoffset:1}
+.on .g-draw{animation:draw 1.3s ease both;animation-delay:var(--d,0ms)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.1);opacity:.55}}
+@keyframes blink{50%{opacity:0}}
+.blink{animation:blink 1s steps(1) infinite}
+/* typewriter */
+.tw .gh{color:transparent}
+.tw .cr{display:inline-block;width:0;border-left:3px solid var(--red);height:.9em;margin-right:-3px;vertical-align:-.08em;animation:blink .5s steps(1) infinite}
+/* stamps */
+.stamp{position:absolute;z-index:6;font:700 50px/1 var(--head);letter-spacing:.08em;color:var(--red);border:6px double currentColor;padding:10px 22px 8px;text-transform:uppercase;white-space:nowrap;transform:rotate(var(--rot,-8deg));opacity:0;-webkit-mask-image:var(--grit);mask-image:var(--grit);-webkit-mask-size:260px;mask-size:260px;pointer-events:none}
+.on .stamp{animation:slam .5s cubic-bezier(.5,0,.75,0) both;animation-delay:var(--d,0ms)}
+@keyframes slam{0%{opacity:0;transform:rotate(calc(var(--rot,-8deg) - 10deg)) scale(3.2)}70%{opacity:.95;transform:rotate(var(--rot,-8deg)) scale(.96)}100%{opacity:.9;transform:rotate(var(--rot,-8deg)) scale(1)}}
+.stamp.g{color:var(--green)}
+.stamp small{display:block;font:600 15px/1.2 var(--mono);letter-spacing:.1em;margin-top:6px;text-align:center}
+/* text blocks */
+.tagrow{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.tag{background:var(--red);color:#fff;font:700 19px/1 var(--head);letter-spacing:.1em;padding:9px 14px 8px}
+.tag.g{background:var(--green)}
+.tag.o{background:var(--gold);color:#16181c}
+.kick{font:500 16px/1.2 var(--mono);color:var(--mute);letter-spacing:.06em}
+h2{font:700 58px/1.04 var(--head);margin:18px 0 12px;color:var(--paper);text-wrap:balance;letter-spacing:.005em}
+.src{font:400 17px/1.4 var(--mono);color:var(--gold)}
+.lead{font-size:22px;color:#cfd2cc;margin:16px 0 0}
+.h4{font:600 15px/1 var(--mono);color:var(--mute);letter-spacing:.1em;margin:26px 0 12px;text-transform:uppercase}
+ul.f{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+ul.f li{position:relative;padding-left:38px;font-size:22px;line-height:1.36;color:var(--ink)}
+ul.f li::before{content:"";position:absolute;left:0;top:7px;width:20px;height:20px;border:2px solid var(--red);background:radial-gradient(circle,var(--red) 0 3px,transparent 4px)}
+.verdict{position:relative;background:var(--paper);color:#17191d;padding:24px 28px 22px;margin-top:28px;box-shadow:0 20px 44px #000a;--t:rotate(-.6deg);transform:var(--t)}
+.verdict .vl{font:700 15px/1 var(--mono);color:var(--red);letter-spacing:.1em;margin-bottom:10px}
+.verdict p{margin:0;font-size:21px;line-height:1.42}
+.verdict p+p{margin-top:8px}
+.clip{position:absolute;top:-22px;right:40px;width:26px;height:58px}
+.photo{position:relative;background:var(--paper);padding:14px 14px 0;box-shadow:0 26px 56px #000c;--t:rotate(var(--rot,2deg));transform:var(--t)}
+.photo::before{content:"";position:absolute;top:-16px;left:50%;width:150px;height:32px;margin-left:-75px;background:#DEB84C8c;transform:rotate(-3deg)}
+.photo svg{display:block;width:572px;height:400px;background:#191c21}
+.photo figcaption{font:500 15px/1.3 var(--mono);color:#2a2d33;padding:13px 4px 15px;letter-spacing:.04em}
+figure{margin:0}
+.nums{display:flex;gap:20px}
+.num{background:var(--panel);border:1px solid var(--line);padding:14px 22px 16px;min-width:250px}
+.num b{display:block;font:700 66px/1 var(--head);color:var(--paper);font-variant-numeric:tabular-nums;white-space:nowrap}
+.num span{font:400 16px/1.3 var(--mono);color:var(--mute)}
+.ev{display:grid;grid-template-columns:770px 1fr;gap:50px;height:100%}
+.rc{display:flex;flex-direction:column;gap:30px;align-items:flex-start;padding-top:14px}
+.quote{font:500 23px/1.4 var(--sans);color:var(--paper);border:1px solid var(--line);background:#14171c;padding:20px 26px;position:relative}
+.quote::before{content:"«";position:absolute;left:-6px;top:-30px;font:700 80px/1 var(--head);color:var(--red)}
+/* slide 1 */
+.folder{position:absolute;left:80px;top:150px;width:880px;height:640px;background:var(--paper);color:#16181c;padding:56px 60px;box-shadow:0 30px 70px #000d;--t:rotate(-1deg)}
+.folder::before{content:"ДЕЛО № 001";position:absolute;left:0;top:-46px;height:46px;width:260px;background:var(--paper);font:700 22px/46px var(--head);letter-spacing:.1em;padding-left:28px;clip-path:polygon(0 0,86% 0,100% 100%,0 100%)}
+.folder .dep{font:600 15px/1.4 var(--mono);letter-spacing:.1em;color:#5b6068}
+.folder h1{font:700 74px/1.02 var(--head);margin:22px 0 22px;text-wrap:balance}
+.folder .sub{font-size:22px;line-height:1.42;color:#33363c;max-width:720px;margin:0}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin-top:30px;font:500 17px/1.3 var(--mono)}
+.meta dt{color:#6a6f77}.meta dd{margin:0;font-weight:600}
+.meta .ts{color:var(--red)}
+.tape{position:absolute;left:-60px;right:-60px;top:770px;height:52px;background:repeating-linear-gradient(-45deg,var(--gold) 0 34px,#16181c 34px 52px);transform:rotate(-3deg);z-index:7;box-shadow:0 10px 24px #000b;display:flex;align-items:center;overflow:hidden}
+.tape span{background:var(--gold);color:#16181c;font:700 22px/1 var(--head);letter-spacing:.16em;padding:8px 24px;white-space:nowrap;margin-right:120px}
+.on .tape{animation:tape 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
+@keyframes tape{from{transform:rotate(-3deg) translateX(-110%)}to{transform:rotate(-3deg)}}
+/* slide 5 */
+.wit{display:grid;grid-template-columns:560px 1fr;gap:54px;height:100%}
+.sts{display:grid;gap:16px;margin-top:22px}
+.st{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:4px 18px}
+.st b{font:700 60px/1 var(--head);grid-row:span 2;font-variant-numeric:tabular-nums}
+.st .lb{font-size:19px;line-height:1.25}
+.st .lb em{font:400 15px var(--mono);color:var(--mute);font-style:normal;white-space:nowrap}
+.bar{height:12px;background:#262a31}
+.bar i{display:block;height:100%;width:var(--w);background:var(--c);transform-origin:0 50%;transform:scaleX(0)}
+.on .bar i{animation:growx 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
+.room{background:#1c1f25;border:1px solid var(--line)}
+.room svg,.poly svg{display:block;width:100%}
+.poly{background:var(--paper);padding:6px 0;position:relative}
+.poly span{position:absolute;left:12px;top:8px;font:600 13px var(--mono);color:#7a2a2a;letter-spacing:.08em;z-index:1}
+/* slide 6 */
+.sus{display:grid;grid-template-columns:620px 1fr;gap:60px;height:100%}
+.big{display:flex;align-items:flex-end;gap:26px;margin-top:26px}
+.big div{text-align:left}
+.big b{display:block;font:700 128px/.9 var(--head);font-variant-numeric:tabular-nums}
+.big span{font:400 15px/1.3 var(--mono);color:var(--mute);letter-spacing:.06em}
+.big .arr{width:110px;height:60px;margin-bottom:50px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;position:relative;padding-top:58px}
+.mug{background:var(--panel);border:1px solid var(--line)}
+.mug svg{display:block;width:100%;height:auto}
+.mug p{margin:0;padding:14px 16px 16px;font-size:18px;line-height:1.36}
+.tok{position:absolute;top:0;left:0;width:calc((100% - 44px)/3);display:flex;justify-content:center}
+.tok span{background:var(--red);color:#fff;font:700 17px/1 var(--head);letter-spacing:.1em;padding:10px 14px;box-shadow:0 8px 20px #000a}
+.on .tok{animation:hop 6s cubic-bezier(.6,0,.3,1) infinite;animation-delay:2.4s}
+@keyframes hop{0%,22%{transform:translateX(0)}33%,55%{transform:translateX(calc(100% + 22px))}66%,88%{transform:translateX(calc(200% + 44px))}100%{transform:translateX(0)}}
+.band{margin-top:20px;display:flex;gap:16px;align-items:center;font:600 20px/1.3 var(--sans);color:var(--gold)}
+.punch{margin-top:18px;font:700 34px/1.12 var(--head);color:var(--paper)}
+.punch em{font-style:normal;color:var(--red)}
+.note{font:400 15px/1.4 var(--mono);color:var(--mute);margin-top:14px}
+/* slide 7 */
+.pc{display:grid;grid-template-columns:minmax(0,1fr) 260px minmax(0,1fr);gap:34px;margin-top:22px;align-items:start}
+.pc h3{font:700 24px/1 var(--head);letter-spacing:.1em;margin:0 0 14px;display:flex;align-items:center;gap:12px}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.items li{background:var(--panel);border:1px solid var(--line);padding:12px 16px 12px 60px;position:relative;font-size:20px;line-height:1.3;min-height:56px;display:flex;align-items:center}
+.items li::before{content:attr(data-n);position:absolute;left:12px;top:50%;margin-top:-17px;width:34px;height:34px;display:grid;place-items:center;font:700 20px/1 var(--head);color:#fff;background:var(--c)}
+.scale svg{width:260px;height:300px;display:block}
+.beam{transform-box:view-box;transform-origin:130px 70px}
+.on .beam{animation:tilt 3.4s ease-in-out both;animation-delay:1.6s}
+@keyframes tilt{18%{transform:rotate(-10deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(2deg)}100%{transform:rotate(0)}}
+/* slide 8 */
+.huge{font:700 56px/1.04 var(--head);text-transform:uppercase;color:var(--gold);margin:12px 0 0;text-wrap:balance;letter-spacing:.01em}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:50px;margin-top:26px;align-items:start}
+.gauge svg{width:420px;height:254px;display:block}
+.needle{transform-box:view-box;transform-origin:240px 250px;transform:rotate(-82deg)}
+.on .needle{animation:needle 2.6s cubic-bezier(.3,.7,.3,1) both;animation-delay:1.8s}
+@keyframes needle{0%{transform:rotate(-82deg)}55%{transform:rotate(84deg)}70%{transform:rotate(60deg)}85%{transform:rotate(74deg)}100%{transform:rotate(70deg)}}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:40px;margin-top:22px;align-items:start}
+.row2 .verdict{margin-top:0}
+/* slide 9 */
+.motive{position:relative;margin:6px 0 0;font:700 100px/1 var(--head);color:var(--red);letter-spacing:.02em;white-space:nowrap;display:inline-block}
+.motive .bar1,.motive .bar2{position:absolute;left:-10px;right:-10px;height:52%;background:#050506;transform-origin:100% 50%}
+.motive .bar1{top:0}.motive .bar2{bottom:0;transform-origin:0 50%}
+.on .motive .bar1{animation:unredact .7s cubic-bezier(.7,0,.3,1) both;animation-delay:1.3s}
+.on .motive .bar2{animation:unredact2 .7s cubic-bezier(.7,0,.3,1) both;animation-delay:1.5s}
+@keyframes unredact{to{transform:scaleX(0)}}
+@keyframes unredact2{to{transform:scaleX(0)}}
+.mv{display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:50px;margin-top:10px}
+.mv ul.f li{font-size:20px}
+.mv .quote{font-size:20px;margin-top:22px;padding:16px 22px}
+.cam{position:relative;background:#0e1311;border:1px solid #26332c}
+.cam svg{display:block;width:100%;height:auto}
+/* slide 10 */
+.board{position:relative;height:500px;margin-top:16px}
+.board svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pin{position:absolute;width:440px;background:var(--paper);color:#17191d;padding:22px 24px 20px;box-shadow:0 18px 40px #000b}
+.pin h3{margin:0 0 8px;font:700 20px/1 var(--head);letter-spacing:.12em;color:var(--red)}
+.pin p{margin:0;font-size:19px;line-height:1.38}
+.pin::after{content:"";position:absolute;top:-9px;left:50%;margin-left:-9px;width:18px;height:18px;border-radius:50%;background:var(--red);box-shadow:0 3px 6px #000a,inset -3px -3px 0 #0004}
+/* slide 11 */
+.fin{display:grid;place-items:center;text-align:center;height:100%;align-content:center;gap:26px}
+.fin .vd{font:500 34px/1.36 var(--sans);color:var(--paper);max-width:1180px;margin:0;text-wrap:balance}
+.fin .vd b{color:var(--gold);font-weight:600}
+.fin h2{font-size:120px;margin:10px 0 0;line-height:1}
+.fin .cr2{font:500 16px/1.5 var(--mono);color:var(--mute);letter-spacing:.1em}
+/* boot */
+#boot{position:absolute;inset:0;z-index:90;background:#050607;display:grid;place-items:center;transition:opacity .5s}
+#boot.gone{opacity:0;pointer-events:none}
+.bt{width:900px;display:grid;grid-template-columns:200px 1fr;gap:50px;align-items:center}
+.lines{font:500 20px/1.7 var(--mono);color:#9fb7a6;min-height:240px}
+.lines .ok{color:var(--green)}.lines .hot{color:var(--red)}
+.fp svg{width:200px;height:240px;display:block}
+.scan{transform-box:view-box;animation:scan 1.6s ease-in-out infinite alternate}
+@keyframes scan{from{transform:translateY(0)}to{transform:translateY(210px)}}
+.bbtn{grid-column:1/-1;display:flex;gap:18px;align-items:center;opacity:0;transition:opacity .5s}
+.bbtn.v{opacity:1}
+.bbtn button{font:700 24px/1 var(--head);letter-spacing:.12em;padding:18px 30px;background:var(--red);color:#fff;border:0;cursor:pointer;min-height:56px}
+.bbtn button.alt{background:transparent;border:2px solid #3a3f47;color:var(--paper)}
+.bbtn button:hover{filter:brightness(1.15)}
+.bbtn button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.keys{grid-column:1/-1;font:400 15px/1.5 var(--mono);color:#5d636b}
+#rot{position:fixed;left:12px;right:12px;top:12px;z-index:100;background:#1a1d22;border:1px solid #3a3f47;color:var(--paper);font:500 14px/1.4 var(--mono);padding:10px 14px;display:none}
+@media (orientation:portrait) and (max-width:700px){#rot{display:block}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){.slide *,.slide{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important}#grain,#scr,.scan{animation:none}}
+</style>
+</head>
+<body>
+<div id="rot">Поверните телефон горизонтально: презентация рассчитана на широкий экран.</div>
+<div id="stage">
+ <div id="view">
+
+  <!-- 1 TITLE -->
+  <section class="slide" data-tr="zoom" data-code="OPEN CASE" data-title="Влияние первой парты на результаты тестирования студентов">
+   <div class="folder r" style="--d:100ms">
+    <div class="dep">ОТДЕЛ ПО РАССЛЕДОВАНИЮ АКАДЕМИЧЕСКИХ ПРОИСШЕСТВИЙ</div>
+    <h1 class="tw" style="--d:500ms">Влияние первой парты на результаты тестирования студентов</h1>
+    <p class="sub r" style="--d:2200ms">Научное исследование взаимосвязи расположения в аудитории, психологического состояния и академической успеваемости.</p>
+    <dl class="meta r" style="--d:2500ms">
+     <dt>ОБЪЕКТ РАССЛЕДОВАНИЯ:</dt><dd>академическая успеваемость</dd>
+     <dt>СТАТУС:</dt><dd>дело открыто</dd>
+     <dt>УРОВЕНЬ ДОСТУПА:</dt><dd class="ts">TOP SECRET</dd>
+    </dl>
+    <div class="stamp slam" style="--d:2900ms;--rot:-7deg;right:34px;top:-40px">Top secret</div>
+   </div>
+   <figure class="photo drop" style="position:absolute;left:975px;top:150px;width:600px;--rot:3.5deg;--d:1100ms">
+    <svg id="f1" viewBox="0 0 572 400" role="img" aria-label="Схема аудитории сверху, первая парта в прицеле"></svg>
+    <figcaption>ФОТО МЕСТА ПРОИСШЕСТВИЯ · ОБЪЕКТ: ПЕРВАЯ ПАРТА</figcaption>
+   </figure>
+   <div class="tape" style="--d:3300ms"><span>МЕСТО ПРОИСШЕСТВИЯ · НЕ ПЕРЕСЕКАТЬ</span><span>МЕСТО ПРОИСШЕСТВИЯ · НЕ ПЕРЕСЕКАТЬ</span><span>МЕСТО ПРОИСШЕСТВИЯ · НЕ ПЕРЕСЕКАТЬ</span></div>
+  </section>
+
+  <!-- 2 EVIDENCE 1 -->
+  <section class="slide" data-tr="shutter" data-code="EVIDENCE 01" data-title="Исследование № 1. Влияние расстояния до преподавателя" aria-hidden="true">
+   <div class="ev">
+    <div>
+     <div class="tagrow r"><span class="tag">УЛИКА № 1</span><span class="kick">ИССЛЕДОВАНИЕ № 1</span></div>
+     <h2 class="tw" style="--d:200ms">Влияние расстояния до преподавателя</h2>
+     <div class="src r" style="--d:900ms">Университет Британской Колумбии · 2020<br>Will, Bischof &amp; Kingstone, PLOS ONE</div>
+     <div class="h4 r" style="--d:1100ms">Основные результаты</div>
+     <ul class="f">
+      <li class="r" style="--d:1250ms">С увеличением расстояния от преподавателя средняя успеваемость студентов снижалась.</li>
+      <li class="r" style="--d:1450ms">За каждый дополнительный ряд наблюдалось снижение примерно на 0,75 процентного пункта.</li>
+      <li class="r" style="--d:1650ms">Также была выявлена связь между использованием компьютеров на занятиях и снижением результатов.</li>
+     </ul>
+     <div class="verdict r" style="--d:2100ms"><svg class="clip" viewBox="0 0 26 58"><path d="M8 50V12a5 5 0 0 1 10 0v34a8 8 0 0 1-16 0V16" fill="none" stroke="#8a9099" stroke-width="3"/></svg>
+      <div class="vl">ЗАКЛЮЧЕНИЕ АНАЛИТИКОВ</div>
+      <p>Близость к преподавателю может положительно влиять на вовлечённость и академические результаты. Первая парта — место повышенного внимания и ответственности.</p></div>
+    </div>
+    <div class="rc">
+     <figure class="photo drop" style="--rot:2deg;--d:500ms"><svg id="f2" viewBox="0 0 572 400" role="img" aria-label="Схема: шесть рядов парт и снижение успеваемости с каждым рядом"></svg>
+      <figcaption>СХЕМА АУДИТОРИИ · ≈ −0,75 П.П. ЗА КАЖДЫЙ РЯД · КРАСНАЯ МЕТКА — НОУТБУК</figcaption></figure>
+     <div class="nums">
+      <div class="num r" style="--d:1300ms"><b class="cnt" data-to="1364">1364</b><span>студента участвовали</span></div>
+      <div class="num r" style="--d:1500ms"><b class="cnt" data-to="3000" data-p="≈">≈3000</b><span>наблюдений собрано</span></div>
+     </div>
+    </div>
+   </div>
+  </section>
+
+  <!-- 3 EVIDENCE 2 -->
+  <section class="slide" data-tr="redact" data-code="EVIDENCE 02" data-title="Исследование № 2. Не всё зависит от места" aria-hidden="true">
+   <div class="ev">
+    <div>
+     <div class="tagrow r"><span class="tag">УЛИКА № 2</span><span class="kick">ИССЛЕДОВАНИЕ № 2</span></div>
+     <h2 class="tw" style="--d:200ms">Не всё зависит от места</h2>
+     <div class="src r" style="--d:800ms">Education Sciences · 2013</div>
+     <p class="lead r" style="--d:950ms">Исследователи изучали, насколько расположение студентов в аудитории связано с их академической успеваемостью.</p>
+     <div class="h4 r" style="--d:1100ms">Основные результаты</div>
+     <ul class="f">
+      <li class="r" style="--d:1250ms">Не было обнаружено существенной статистической зависимости между местом в аудитории и успеваемостью.</li>
+      <li class="r" style="--d:1450ms">Само по себе расположение ближе к преподавателю не гарантировало более высоких оценок.</li>
+      <li class="r" style="--d:1650ms">На результаты влияли и другие факторы, связанные с учебным процессом.</li>
+     </ul>
+     <div class="verdict r" style="--d:2100ms"><svg class="clip" viewBox="0 0 26 58"><path d="M8 50V12a5 5 0 0 1 10 0v34a8 8 0 0 1-16 0V16" fill="none" stroke="#8a9099" stroke-width="3"/></svg>
+      <div class="vl">ЗАКЛЮЧЕНИЕ АНАЛИТИКОВ</div>
+      <p>Даже если пересадить студента на первую парту, автоматически отличником он не станет. Знания всё ещё приходится получать самостоятельно.</p></div>
+    </div>
+    <div class="rc">
+     <figure class="photo drop" style="--rot:-2deg;--d:500ms;position:relative"><svg id="f3" viewBox="0 0 572 400" role="img" aria-label="Точечная схема: оценки студентов разбросаны по всем рядам без явной зависимости"></svg>
+      <figcaption>МАТЕРИАЛЫ ИССЛЕДОВАНИЯ · ТОЧКИ УСЛОВНЫЕ, ИЛЛЮСТРАЦИЯ ВЫВОДА</figcaption>
+      <div class="stamp slam" style="--d:2500ms;--rot:-14deg;left:90px;top:150px;font-size:40px">Связь не доказана</div></figure>
+     <div class="nums">
+      <div class="num r" style="--d:1300ms"><b class="cnt" data-to="1138">1138</b><span>студентов участвовали</span></div>
+      <div class="num r" style="--d:1500ms"><b class="cnt" data-to="10" data-s=" лет">10 лет</b><span>длились наблюдения</span></div>
+     </div>
+    </div>
+   </div>
+  </section>
+
+  <!-- 4 EVIDENCE 3 -->
+  <section class="slide" data-tr="folder" data-code="EVIDENCE 03" data-title="Исследование № 3. Внимание и вовлечённость" aria-hidden="true">
+   <div class="ev">
+    <div>
+     <div class="tagrow r"><span class="tag">УЛИКА № 3</span><span class="kick">ИССЛЕДОВАНИЕ № 3</span></div>
+     <h2 class="tw" style="--d:200ms">Внимание и вовлечённость</h2>
+     <div class="src r" style="--d:800ms">Journal of Environmental Psychology · 2017</div>
+     <p class="lead r" style="--d:950ms">Исследователи изучали связь между расположением студентов в аудитории, их вниманием, вовлечённостью в занятия и итоговыми оценками.</p>
+     <div class="h4 r" style="--d:1100ms">Основные результаты</div>
+     <ul class="f">
+      <li class="r" style="--d:1250ms">Студенты, сидевшие на задних рядах, демонстрировали более низкую вовлечённость.</li>
+      <li class="r" style="--d:1450ms">У них наблюдалась меньшая концентрация внимания.</li>
+      <li class="r" style="--d:1650ms">Также была выявлена связь между расположением в аудитории и итоговыми оценками.</li>
+     </ul>
+     <div class="verdict r" style="--d:2100ms"><svg class="clip" viewBox="0 0 26 58"><path d="M8 50V12a5 5 0 0 1 10 0v34a8 8 0 0 1-16 0V16" fill="none" stroke="#8a9099" stroke-width="3"/></svg>
+      <div class="vl">ЗАКЛЮЧЕНИЕ АНАЛИТИКОВ</div>
+      <p>Расположение ближе к преподавателю может способствовать концентрации и вовлечённости в учебный процесс. Однако повышенное внимание преподавателя тоже имеет свою цену.</p></div>
+    </div>
+    <div class="rc">
+     <figure class="photo drop" style="--rot:1.5deg;--d:500ms"><svg id="f4" viewBox="0 0 572 400" role="img" aria-label="Тепловая карта аудитории: внимание выше на передних рядах и ниже на задних"></svg>
+      <figcaption>КАРТА ВНИМАНИЯ АУДИТОРИИ · СВЕТЛЕЕ — ВЫШЕ ВОВЛЕЧЁННОСТЬ · СХЕМА</figcaption></figure>
+     <div class="nums">
+      <div class="num r" style="--d:1300ms"><b class="cnt" data-to="407">407</b><span>студентов участвовали</span></div>
+      <div class="num r" style="--d:1500ms"><b>3</b><span>показателя: внимание,<br>вовлечённость, оценки</span></div>
+     </div>
+    </div>
+   </div>
+  </section>
+
+  <!-- 5 WITNESSES -->
+  <section class="slide" data-tr="glitch" data-code="WITNESS INTERROGATION" data-title="Собственное исследование. Уровень волнения" aria-hidden="true">
+   <div class="wit">
+    <div>
+     <div class="tagrow r"><span class="tag">ДОПРОС СВИДЕТЕЛЕЙ</span><span class="kick">СОБСТВЕННОЕ ИССЛЕДОВАНИЕ</span></div>
+     <h2 class="tw" style="--d:200ms">Уровень волнения</h2>
+     <div class="src r" style="--d:700ms">Опрос студентов: «Оцените волнение от пересадки за первую парту» · 6 участников</div>
+     <div class="sts">
+      <div class="st r" style="--d:1000ms"><b class="cnt" data-to="66" data-s="%" style="color:var(--red)">66%</b><div class="lb">Безумно сильно волновались <em>· 4 человека</em></div><div class="bar"><i style="--w:66%;--c:var(--red);--d:1100ms"></i></div></div>
+      <div class="st r" style="--d:1250ms"><b class="cnt" data-to="17" data-s="%" style="color:var(--gold)">17%</b><div class="lb">Волновался чуть-чуть <em>· 1 человек</em></div><div class="bar"><i style="--w:17%;--c:var(--gold);--d:1350ms"></i></div></div>
+      <div class="st r" style="--d:1500ms"><b class="cnt" data-to="17" data-s="%" style="color:var(--green)">17%</b><div class="lb">Вообще не волновался <em>· 1 человек</em></div><div class="bar"><i style="--w:17%;--c:var(--green);--d:1600ms"></i></div></div>
+     </div>
+     <div class="verdict r" style="--d:2000ms"><svg class="clip" viewBox="0 0 26 58"><path d="M8 50V12a5 5 0 0 1 10 0v34a8 8 0 0 1-16 0V16" fill="none" stroke="#8a9099" stroke-width="3"/></svg>
+      <div class="vl">ВЫВОД</div>
+      <p>Две трети опрошенных испытывают сильное волнение при пересадке на первую парту.</p>
+      <p>Таким образом, смена места сопровождается не только изменением расположения в аудитории, но и дополнительной эмоциональной нагрузкой.</p></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px;padding-top:10px">
+     <div class="room r" style="--d:300ms"><svg id="f5" viewBox="0 0 830 360" role="img" aria-label="Опознание: шесть свидетелей у ростовой стены, четверо отмечены красным, один жёлтым, один зелёным"></svg></div>
+     <div class="poly r" style="--d:900ms"><span>ПОЛИГРАФ · СВИДЕТЕЛЬ № 1</span><svg id="f5b" viewBox="0 0 830 100" role="img" aria-label="Лента полиграфа с резкими всплесками"></svg></div>
+     <div class="quote r" style="--d:2600ms">Похоже, для большинства студентов первая парта — это не просто место в аудитории, а настоящее испытание нервной системы.</div>
+    </div>
+   </div>
+  </section>
+
+  <!-- 6 SUSPECTS -->
+  <section class="slide" data-tr="shutter" data-code="SUBJECT ANALYSIS" data-title="Наблюдения за результатами тестирования" aria-hidden="true">
+   <div class="sus">
+    <div>
+     <div class="tagrow r"><span class="tag">АНАЛИЗ ПОДОЗРЕВАЕМЫХ</span><span class="kick">НАБЛЮДЕНИЯ</span></div>
+     <h2 class="tw" style="--d:200ms;font-size:50px">Наблюдения за результатами тестирования</h2>
+     <p class="lead r" style="--d:1200ms;color:var(--paper);font-weight:600">Что происходило с обладателями первой парты?</p>
+     <p class="lead r" style="--d:1350ms;font-size:19px;margin-top:6px">В ходе наблюдений за несколькими учебными занятиями были замечены следующие закономерности.</p>
+     <div class="big">
+      <div class="pop" style="--d:1600ms"><b>10</b><span>ПЕРВЫЙ РЕЗУЛЬТАТ</span></div>
+      <svg class="arr" viewBox="0 0 110 60"><path class="g-draw" pathLength="1" style="--d:1900ms" d="M4 30H96M76 10l22 20-22 20" fill="none" stroke="#BE2A2A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="drop" style="--d:2300ms"><b style="color:var(--red)">8–9</b><span>ПОСЛЕДУЮЩИЕ ТЕСТЫ</span></div>
+     </div>
+     <div class="verdict r" style="--d:2700ms"><svg class="clip" viewBox="0 0 26 58"><path d="M8 50V12a5 5 0 0 1 10 0v34a8 8 0 0 1-16 0V16" fill="none" stroke="#8a9099" stroke-width="3"/></svg>
+      <div class="vl">ВЫВОД</div>
+      <p>Высокий результат предыдущего теста может стать причиной пересадки на первую парту, но не гарантирует сохранения максимального результата в дальнейшем.</p></div>
+    </div>
+    <div>
+     <div class="cards">
+      <div class="tok"><span>ПЕРВАЯ ПАРТА</span></div>
+      <div class="mug drop" style="--d:500ms"><svg id="m1" viewBox="0 0 220 230"></svg><p>На каждую следующую пару на первую парту пересаживались преимущественно новые студенты.</p></div>
+      <div class="mug drop" style="--d:700ms"><svg id="m2" viewBox="0 0 220 230"></svg><p>У студентов, ранее занимавших первую парту, результаты тестов нередко снижались с 10 до 8–9 баллов.</p></div>
+      <div class="mug drop" style="--d:900ms"><svg id="m3" viewBox="0 0 220 230"></svg><p>Были случаи, когда отдельные студенты оставались на первой парте несколько занятий подряд.</p></div>
+     </div>
+     <div class="band r" style="--d:2400ms"><span class="tag o">ИТОГ</span>Таким образом, первая парта регулярно меняла своих обладателей.</div>
+     <div class="punch r" style="--d:3100ms"><em>10 баллов</em> — билет в первый ряд. <em>8 баллов</em> — возможность вернуться к привычной жизни.</div>
+     <div class="note r" style="--d:3300ms">Наблюдение не доказывает, что снижение баллов вызвано именно первой партой.</div>
+    </div>
+   </div>
+  </section>
+
+  <!-- 7 PROS / CONS -->
+  <section class="slide" data-tr="folder" data-code="CASE MATERIALS" data-title="Плюсы и минусы первой парты" aria-hidden="true">
+   <div class="tagrow r"><span class="tag">МАТЕРИАЛЫ ДЕЛА</span><span class="kick">СВОДКА ОБНАРУЖЕННЫХ ОБСТОЯТЕЛЬСТВ</span></div>
+   <h2 class="tw" style="--d:200ms">Плюсы и минусы первой парты</h2>
+   <div class="pc">
+    <div>
+     <h3 class="r" style="--d:700ms;color:var(--green)"><span class="tag g">+</span>ПРЕИМУЩЕСТВА</h3>
+     <ul class="items" style="--c:var(--green)">
+      <li class="r" data-n="1" style="--d:850ms">Лучшая слышимость преподавателя.</li>
+      <li class="r" data-n="2" style="--d:1000ms">Меньше отвлекающих факторов.</li>
+      <li class="r" data-n="3" style="--d:1150ms">Более высокая концентрация внимания.</li>
+      <li class="r" data-n="4" style="--d:1300ms">Возможность активнее участвовать в обсуждениях.</li>
+      <li class="r" data-n="5" style="--d:1450ms">Быстрая обратная связь от преподавателя.</li>
+     </ul>
+    </div>
+    <div class="scale pop" style="--d:600ms"><svg id="f7" viewBox="0 0 260 300" role="img" aria-label="Весы правосудия качаются и приходят в равновесие"></svg></div>
+    <div>
+     <h3 class="r" style="--d:700ms;color:var(--red)"><span class="tag">−</span>НЕДОСТАТКИ</h3>
+     <ul class="items" style="--c:var(--red)">
+      <li class="r" data-n="1" style="--d:850ms">Постоянное ощущение наблюдения.</li>
+      <li class="r" data-n="2" style="--d:1000ms">Повышенное психологическое давление.</li>
+      <li class="r" data-n="3" style="--d:1150ms">Невозможность остаться незамеченным.</li>
+      <li class="r" data-n="4" style="--d:1300ms">Дополнительная ответственность за результаты тестирования.</li>
+     </ul>
+    </div>
+   </div>
+   <div class="verdict r" style="--d:2200ms;margin-top:24px"><svg class="clip" viewBox="0 0 26 58"><path d="M8 50V12a5 5 0 0 1 10 0v34a8 8 0 0 1-16 0V16" fill="none" stroke="#8a9099" stroke-width="3"/></svg>
+    <div class="vl">ПРОМЕЖУТОЧНЫЙ ВЫВОД</div>
+    <p>Первая парта имеет как образовательные преимущества, так и психологические недостатки. Её влияние зависит от конкретного студента и его отношения к учебному процессу.</p></div>
+  </section>
+
+  <!-- 8 MAIN PLUS -->
+  <section class="slide" data-tr="zoom" data-code="UNEXPECTED FINDING" data-title="Главный плюс первой парты" aria-hidden="true">
+   <div class="tagrow r"><span class="tag g">НЕОЖИДАННОЕ ОБСТОЯТЕЛЬСТВО</span><span class="kick">POSITIVE FINDING</span></div>
+   <h2 class="tw" style="--d:200ms;margin-bottom:0">Главный плюс первой парты</h2>
+   <p class="huge r" style="--d:900ms">Возможность пообщаться с преподавателем и поднять ему настроение!</p>
+   <div class="two">
+    <div>
+     <div class="h4 r" style="--d:1200ms;margin-top:0">Первая парта открывает уникальные возможности</div>
+     <ul class="f">
+      <li class="r" style="--d:1350ms">Можно лично пообщаться с преподавателем.</li>
+      <li class="r" style="--d:1500ms">Можно задать дополнительные вопросы и поддержать диалог.</li>
+      <li class="r" style="--d:1650ms">Можно проявить интерес к предмету.</li>
+      <li class="r" style="--d:1800ms">Можно составить преподавателю компанию, ведь остальные студенты предпочитают держаться на безопасном расстоянии.</li>
+     </ul>
+    </div>
+    <div class="gauge pop" style="--d:1000ms;position:relative"><svg id="f8" viewBox="0 0 480 290" role="img" aria-label="Прибор «настроение преподавателя», стрелка уходит в зелёную зону"></svg>
+     <div class="stamp g slam" style="--d:4300ms;--rot:-8deg;right:-30px;top:0;font-size:30px">Подтверждено</div></div>
+   </div>
+   <div class="row2">
+    <div class="verdict r" style="--d:2400ms"><svg class="clip" viewBox="0 0 26 58"><path d="M8 50V12a5 5 0 0 1 10 0v34a8 8 0 0 1-16 0V16" fill="none" stroke="#8a9099" stroke-width="3"/></svg>
+     <div class="vl">ГЛАВНЫЙ ВЫВОД</div>
+     <p>Первая парта — это не только возможность лучше усвоить материал, но и уникальный шанс наладить контакт с преподавателем, к которому никто не хочет садиться близко.</p></div>
+    <div class="quote r" style="--d:2800ms">Возможно, мы не всегда повышаем свои баллы, зато повышаем настроение преподавателя!</div>
+   </div>
+  </section>
+
+  <!-- 9 MAIN MINUS -->
+  <section class="slide" data-tr="redact" data-code="MAIN MOTIVE" data-title="Главный минус первой парты" aria-hidden="true">
+   <div class="tagrow r"><span class="tag">ГЛАВНЫЙ МОТИВ</span><span class="kick">ФИНАЛЬНОЕ РАСКРЫТИЕ</span></div>
+   <h2 class="tw" style="--d:200ms;margin-bottom:4px">Главный минус первой парты</h2>
+   <div class="motive r" style="--d:800ms">НЕВОЗМОЖНОСТЬ СПИСАТЬ<i class="bar1"></i><i class="bar2"></i></div>
+   <div class="mv">
+    <div>
+     <p class="lead r" style="--d:1900ms;margin-top:6px">Нахождение на первой парте практически лишает студента возможности воспользоваться привычными способами получения подсказок.</p>
+     <div class="h4 r" style="--d:2050ms;margin-top:18px">Основные последствия</div>
+     <ul class="f" style="gap:8px">
+      <li class="r" style="--d:2150ms">Преподаватель находится на расстоянии вытянутой руки.</li>
+      <li class="r" style="--d:2300ms">Любое подозрительное движение становится заметным.</li>
+      <li class="r" style="--d:2450ms">Соседние варианты ответов больше не представляют интереса.</li>
+      <li class="r" style="--d:2600ms">Приходится полностью полагаться на собственные знания.</li>
+      <li class="r" style="--d:2750ms">Уровень самостоятельности во время тестирования достигает максимума.</li>
+     </ul>
+     <div class="quote r" style="--d:3400ms">На первой парте заканчивается командная работа и начинается индивидуальная ответственность за свои знания.</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px">
+     <div class="cam r" style="--d:1000ms"><svg id="f9" viewBox="0 0 600 320" role="img" aria-label="Кадр камеры наблюдения: первая парта взята в прицел прямо перед столом преподавателя"></svg></div>
+     <div class="verdict r" style="--d:3100ms;margin-top:6px"><svg class="clip" viewBox="0 0 26 58"><path d="M8 50V12a5 5 0 0 1 10 0v34a8 8 0 0 1-16 0V16" fill="none" stroke="#8a9099" stroke-width="3"/></svg>
+      <div class="vl">ГЛАВНЫЙ ВЫВОД</div>
+      <p>Первая парта превращает обычный тест в настоящее испытание знаний, памяти и самостоятельности.</p></div>
+    </div>
+   </div>
+  </section>
+
+  <!-- 10 CONCLUSION BOARD -->
+  <section class="slide" data-tr="glitch" data-code="CASE REPORT" data-title="Заключение доклада" aria-hidden="true">
+   <div class="tagrow r"><span class="tag o">ИТОГОВЫЙ ОТЧЁТ</span><span class="kick">ДЕЛО № 001 · ВСЕ УЛИКИ СОБРАНЫ</span></div>
+   <h2 class="tw" style="--d:200ms;margin-bottom:6px">Заключение доклада</h2>
+   <p class="lead r" style="--d:800ms;margin-top:0;max-width:1300px;font-size:21px">В ходе нашего небольшого исследования мы рассмотрели влияние расположения студентов в аудитории на их успеваемость, психологическое состояние и концентрацию внимания.</p>
+   <div class="board">
+    <svg id="f10" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="pin drop" style="left:0;top:10px;--t:rotate(-1.5deg);--d:1000ms"><h3>НАУКА</h3><p>Научные исследования показали, что близость к преподавателю в некоторых случаях положительно связана с вовлечённостью и результатами обучения. Однако само по себе нахождение на первой парте не гарантирует высоких оценок.</p></div>
+    <div class="pin drop" style="left:500px;top:0;--t:rotate(1deg);--d:1250ms"><h3>ОПРОС</h3><p>Наш опрос показал, что большинство студентов испытывают сильное волнение при пересадке на первую парту.</p></div>
+    <div class="pin drop" style="left:1000px;top:16px;--t:rotate(-.8deg);--d:1500ms"><h3>НАБЛЮДЕНИЯ</h3><p>Собственные наблюдения показали, что обладатели первых парт не всегда сохраняют свои первоначальные результаты.</p></div>
+    <div class="pin drop" style="left:150px;top:258px;--t:rotate(1.2deg);--d:1750ms"><h3 style="color:var(--green)">ГЛАВНЫЙ ПЛЮС</h3><p>Мы выделили преимущества и недостатки такого расположения. Особенно хочется отметить возможность лично пообщаться с преподавателем и, возможно, немного поднять ему настроение.</p></div>
+    <div class="pin drop" style="left:760px;top:250px;--t:rotate(-1deg);--d:2000ms"><h3>ГЛАВНЫЙ МИНУС</h3><p>Однако есть и существенный недостаток, который, по нашему мнению, перевешивает многие преимущества. Это невозможность списать.</p>
+     <div class="stamp slam" style="--d:3400ms;--rot:-10deg;right:-40px;bottom:-34px;font-size:26px;border-width:4px">Перевешивает</div></div>
+   </div>
+  </section>
+
+  <!-- 11 FINALE -->
+  <section class="slide" data-tr="fade" data-code="CASE CLOSED" data-title="Спасибо за внимание" aria-hidden="true">
+   <div class="fin">
+    <p class="vd r" style="--d:500ms">Таким образом, первая парта — одновременно <b>почётная возможность поддержать преподавателя</b> и <b>серьёзное испытание для самостоятельности студента</b>.</p>
+    <div style="position:relative;height:120px;width:600px">
+     <div class="stamp slam" style="--d:1800ms;--rot:-6deg;left:90px;top:6px;font-size:64px">Дело закрыто<small>CASE CLOSED · № 001</small></div>
+    </div>
+    <h2 class="tw" style="--d:2700ms">Спасибо за внимание!</h2>
+    <div class="cr2 r" style="--d:3800ms">F.B.A.I. · ОТДЕЛ ПО РАССЛЕДОВАНИЮ АКАДЕМИЧЕСКИХ ПРОИСШЕСТВИЙ · ДЕЛО № 001</div>
+   </div>
+  </section>
+ </div>
+
+ <header class="hd">
+  <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="#DEB84C" stroke-width="2"/><circle cx="20" cy="20" r="13" fill="none" stroke="#DEB84C" stroke-width="1" stroke-dasharray="2 3"/><path d="M20 10l2.6 6.2 6.6.4-5.1 4.2 1.7 6.5L20 23.7l-5.8 3.6 1.7-6.5-5.1-4.2 6.6-.4z" fill="#BE2A2A"/></svg>
+  <b>F.B.A.I.</b><span>FEDERAL BUREAU OF ACADEMIC INVESTIGATION</span>
+  <span class="sp"></span>
+  <span class="file">CASE FILE № 001</span><span id="pg">ЛИСТ 01 / 11</span>
+  <i id="prog"></i>
+ </header>
+ <footer class="ft">
+  <span>CONFIDENTIAL • FOR CLASSROOM USE ONLY</span>
+  <span class="sp"></span>
+  <span class="rec"><i></i><span id="tc">REC 00:00:00:00</span></span>
+  <span class="sp"></span>
+  <span id="code">OPEN CASE</span>
+  <button id="bPrev" aria-label="Предыдущий слайд">←</button>
+  <button id="bNext" aria-label="Следующий слайд">→</button>
+  <button id="bSnd" aria-pressed="false">ЗВУК</button>
+  <button id="bFs">ЭКРАН</button>
+ </footer>
+
+ <div id="gls"></div><div id="lbT"></div><div id="lbB"></div>
+ <div id="rd"><div>CLASSIFIED ▮▮▮ CLASSIFIED ▮▮▮ CLASSIFIED ▮▮▮ CLASSIFIED</div><div>▮▮▮▮▮▮▮▮ ▮▮▮▮▮ ▮▮▮▮▮▮▮▮▮▮▮ ▮▮▮▮ ▮▮▮▮▮▮▮▮▮</div><div>TOP SECRET ▮▮▮ ДЕЛО № 001 ▮▮▮ TOP SECRET ▮▮▮ ДЕЛО № 001</div></div>
+ <div id="bk"></div><div id="fl"></div>
+ <div id="scr"></div><div id="vig"></div><div id="grain"></div>
+
+ <div id="boot">
+  <div class="bt">
+   <div class="fp"><svg id="fp" viewBox="0 0 200 240" aria-hidden="true"></svg></div>
+   <div class="lines" id="lines" aria-live="polite"></div>
+   <div class="bbtn" id="bbtn"><button id="open">ОТКРЫТЬ ДЕЛО</button><button id="openS" class="alt">ОТКРЫТЬ СО ЗВУКОМ</button></div>
+   <div class="keys">Управление: → или пробел — далее · ← — назад · F — во весь экран · M — звук · клик по слайду — далее</div>
+  </div>
+ </div>
+</div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const stage=$('#stage'), view=$('#view'), S=$$('.slide'), N=S.length;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+
+/* ---------- textures ---------- */
+function tex(size,fn){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),d=x.createImageData(size,size);for(let i=0;i<d.data.length;i+=4){const [v,a]=fn();d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=a}x.putImageData(d,0,0);return `url(${c.toDataURL()})`}
+try{
+ stage.style.setProperty('--noise',tex(220,()=>[Math.random()*255|0,255]));
+ stage.style.setProperty('--grit',tex(200,()=>[0,Math.random()<.2?Math.random()*90|0:255]));
+}catch(e){}
+
+/* ---------- figures ---------- */
+const C={red:'#BE2A2A',deep:'#70181B',gold:'#DEB84C',green:'#5A9673',paper:'#EFF0EB',mute:'#A0A5AA',wood:'#5d4636',chair:'#2c3037'};
+const desk=(x,y,w,h,f=C.wood,cls='',d=0)=>`<g class="${cls}" style="--d:${d}ms"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${f}"/><rect x="${x}" y="${y}" width="${w}" height="5" rx="2" fill="#fff" opacity=".12"/><circle cx="${x+w*.28}" cy="${y+h+15}" r="${Math.min(10,h*.38)}" fill="${C.chair}"/><circle cx="${x+w*.72}" cy="${y+h+15}" r="${Math.min(10,h*.38)}" fill="${C.chair}"/></g>`;
+const board=(x,w)=>`<rect x="${x}" y="12" width="${w}" height="24" rx="3" fill="#243a2f" stroke="#3d5a4a" stroke-width="2"/><path d="M${x+24} 25q18-8 36 0t36 0M${x+w-120} 21h70M${x+w-120} 29h44" stroke="#cfd8cf" stroke-opacity=".5" fill="none" stroke-width="2"/>`;
+const lit=`<defs><radialGradient id="lt" cx="45%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>`;
+const marker=(x,y,n,d)=>`<g class="g-drop" style="--d:${d}ms"><polygon points="${x-13},${y+13} ${x},${y-14} ${x+13},${y+13}" fill="${C.gold}"/><text x="${x}" y="${y+10}" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="14" fill="#111">${n}</text></g>`;
+const T=(x,y,t,o='')=>`<text x="${x}" y="${y}" font-family="IBM Plex Mono" font-size="14" fill="${C.mute}" ${o}>${esc(t)}</text>`;
+
+const figs={
+ f1(){let g=lit+`<rect width="572" height="400" fill="#1a1d22"/>`;for(let i=0;i<14;i++)g+=`<line x1="0" x2="572" y1="${i*30+8}" y2="${i*30+8}" stroke="#20242a" stroke-width="2"/>`;
+  g+=board(136,300)+desk(226,56,120,30,'#4e3b2d')+T(356,76,'преподаватель');
+  const xs=[56,231,406];[0,1,2,3].forEach(r=>xs.forEach((x,c)=>{g+=desk(x,128+r*66,110,28,(r==0&&c==1)?'#86653f':C.wood,'g-fade',400+r*120+c*60)}));
+  g+=`<g class="g-pop" style="--d:1500ms"><g class="pulse"><circle cx="286" cy="148" r="70" fill="none" stroke="${C.red}" stroke-width="3"/><circle cx="286" cy="148" r="46" fill="none" stroke="${C.red}" stroke-width="1.5" stroke-dasharray="6 6"/></g><path d="M286 64v34M286 198v34M196 148h34M342 148h34" stroke="${C.red}" stroke-width="3"/></g>`;
+  g+=`<g class="g-fade" style="--d:1900ms"><rect x="378" y="96" width="140" height="26" fill="${C.red}"/><text x="448" y="114" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="15" letter-spacing="1.5" fill="#fff">ПЕРВАЯ ПАРТА</text></g>`;
+  g+=marker(206,206,1,2100)+marker(372,190,2,2250)+marker(198,282,3,2400);
+  return g+`<rect width="572" height="400" fill="url(#lt)"/>`},
+ f2(){let g=lit+`<rect width="572" height="400" fill="#1a1d22"/>`+board(40,280)+`<circle cx="180" cy="54" r="11" fill="${C.gold}"/>`+T(198,59,'преподаватель');
+  g+=T(360,50,'изменение',`fill="${C.paper}"`)+T(360,66,'успеваемости, п.п.',`fill="${C.paper}"`);
+  for(let i=0;i<6;i++){const y=86+i*50;g+=`<text x="16" y="${y+17}" font-family="Oswald" font-size="16" fill="${C.mute}" text-anchor="middle">${i+1}</text>`;
+   [32,126,220].forEach((x,c)=>g+=desk(x,y,82,20,C.wood,'g-fade',300+i*110+c*40));
+   const w=i*30;if(i==0)g+=`<g class="g-fade" style="--d:${900}ms">${T(360,y+16,'точка отсчёта')}</g>`;
+   else g+=`<rect class="g-grow" style="--d:${900+i*160}ms" x="360" y="${y+2}" width="${w}" height="18" fill="${C.red}"/><g class="g-fade" style="--d:${1300+i*160}ms">${T(368+w,y+16,'−'+(i*.75).toLocaleString('ru-RU',{maximumFractionDigits:2}),`fill="${C.paper}"`)}</g>`}
+  g+=`<g class="g-pop" style="--d:2300ms"><rect x="248" y="291" width="26" height="15" rx="2" fill="#9aa0a8"/><rect x="244" y="305" width="34" height="4" fill="#c8ccd1"/><circle cx="261" cy="300" r="22" fill="none" stroke="${C.red}" stroke-width="3"/></g>`;
+  return g+`<rect width="572" height="400" fill="url(#lt)"/>`},
+ f3(){let g=lit+`<rect width="572" height="400" fill="#1a1d22"/>`;const L=64,B=346,R=548,Tp=26;
+  g+=`<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="#4a4f57" stroke-width="2"/><line x1="${L}" y1="${B}" x2="${L}" y2="${Tp}" stroke="#4a4f57" stroke-width="2"/>`;
+  for(let r=1;r<=10;r++){const x=L+(r-.5)*(R-L)/10;g+=`<text x="${x}" y="${B+22}" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="${C.mute}">${r}</text>`}
+  g+=T((L+R)/2-80,B+44,'ряд в аудитории →')+`<text x="22" y="${(B+Tp)/2}" transform="rotate(-90 22 ${(B+Tp)/2})" text-anchor="middle" font-family="IBM Plex Mono" font-size="14" fill="${C.mute}">успеваемость</text>`;
+  seed=29;for(let i=0;i<64;i++){const r=i%10,x=L+(r+.15+rnd()*.7)*(R-L)/10,y=Tp+30+rnd()*(B-Tp-60);g+=`<circle class="g-pop" style="--d:${700+i*18}ms" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${C.paper}" fill-opacity=".85"/>`}
+  const m=(B+Tp)/2;g+=`<path class="g-draw" pathLength="1" style="--d:1900ms" d="M${L} ${m}H${R}" stroke="${C.gold}" stroke-width="4" fill="none"/>`;
+  return g+`<rect width="572" height="400" fill="url(#lt)"/>`},
+ f4(){let g=lit+`<rect width="572" height="400" fill="#1a1d22"/>`+board(136,300)+`<circle cx="286" cy="54" r="11" fill="${C.gold}"/>`;seed=5;
+  const lo=[42,46,53],mid=[112,24,27],hi=[222,184,76];const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+  for(let r=0;r<6;r++)for(let c=0;c<8;c++){let v=Math.max(0,Math.min(1,.98-r*.17+(rnd()-.5)*.22));const col=v>.5?mix(mid,hi,(v-.5)*2):mix(lo,mid,v*2);
+   g+=`<rect class="g-fade" style="--d:${500+r*200+c*25}ms" x="${36+c*58}" y="${82+r*50}" width="50" height="40" rx="4" fill="rgb(${col})"/>`}
+  g+=`<g class="g-fade" style="--d:1900ms"><path d="M540 98v240" stroke="${C.mute}" stroke-width="2"/><path d="M534 104l6-12 6 12" fill="${C.mute}"/>`+T(540,80,'выше',`text-anchor="middle" fill="${C.gold}"`)+T(540,362,'ниже',`text-anchor="middle"`)+`</g>`;
+  return g+`<rect width="572" height="400" fill="url(#lt)"/>`},
+ f5(){let g=`<defs><linearGradient id="sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="830" height="360" fill="#1c1f25"/>`;
+  for(let i=0;i<8;i++){const y=40+i*40;g+=`<line x1="44" x2="830" y1="${y}" y2="${y}" stroke="#30343c" stroke-width="${i%2?1:2}"/><text x="10" y="${y+5}" font-family="IBM Plex Mono" font-size="13" fill="#5d636b">${200-i*10}</text>`}
+  g+=`<rect width="830" height="360" fill="url(#sp)"/>`;const col=[C.red,C.red,C.gold,C.red,C.green,C.red];
+  col.forEach((c,i)=>{const x=110+i*124,h=[0,14,-8,6,-14,10][i];
+   g+=`<g class="g-drop" style="--d:${500+i*150}ms"><ellipse cx="${x}" cy="${150+h}" rx="31" ry="36" fill="#2b2f36" stroke="${c}" stroke-width="3"/><path d="M${x-58} 360Q${x-52} ${208+h} ${x} ${200+h}Q${x+52} ${208+h} ${x+58} 360Z" fill="#2b2f36" stroke="${c}" stroke-width="3"/><rect x="${x-38}" y="${238+h}" width="76" height="42" fill="${c}"/><text x="${x}" y="${267+h}" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="24" fill="#111">${i+1}</text></g>`});
+  return g},
+ f5b(){seed=3;let d='M0 50';for(let x=5;x<=830;x+=5){const z=(x%415);const burst=(z>140&&z<250)?38:(z>300&&z<330?20:5);const y=50+Math.sin(x/7)*3+(rnd()-.5)*2*burst;d+=`L${x} ${y.toFixed(1)}`}
+  let g=`<rect width="830" height="100" fill="${C.paper}"/>`;for(let x=0;x<830;x+=20)g+=`<line x1="${x}" x2="${x}" y1="0" y2="100" stroke="#e2c4c4" stroke-width="1"/>`;for(let y=10;y<100;y+=20)g+=`<line x1="0" x2="830" y1="${y}" y2="${y}" stroke="#e2c4c4"/>`;
+  return g+`<g><animateTransform attributeName="transform" type="translate" from="0 0" to="-830 0" dur="7s" repeatCount="indefinite"/><path id="pg1" d="${d}" fill="none" stroke="${C.red}" stroke-width="2.2"/><use href="#pg1" x="830"/></g>`},
+ f7(){return `<rect x="60" y="270" width="140" height="18" rx="3" fill="#3a3f47"/><rect x="122" y="70" width="16" height="204" fill="#4a4f57"/><circle cx="130" cy="64" r="12" fill="${C.gold}"/>
+  <g class="beam"><rect x="22" y="66" width="216" height="9" rx="4" fill="${C.gold}"/>
+  <path d="M34 72L8 160M34 72L60 160M226 72L200 160M226 72L252 160" stroke="#8a9099" stroke-width="2"/>
+  <path d="M2 160h64a32 18 0 0 1-64 0z" fill="${C.green}"/><path d="M194 160h64a32 18 0 0 1-64 0z" fill="${C.red}"/>
+  <text x="34" y="205" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="30" fill="${C.green}">+</text><text x="226" y="205" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="30" fill="${C.red}">−</text></g>`},
+ f8(){const cx=240,cy=250,r=180,cols=[C.deep,C.red,C.gold,'#8fae6e',C.green];let g='';const P=a=>[cx+r*Math.cos(a*Math.PI/180),cy-r*Math.sin(a*Math.PI/180)];
+  cols.forEach((c,i)=>{const [x0,y0]=P(180-36*i-1),[x1,y1]=P(180-36*(i+1)+1);g+=`<path class="g-fade" style="--d:${1100+i*120}ms" d="M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${c}" stroke-width="40" fill="none"/>`});
+  for(let a=0;a<=180;a+=9){const [x0,y0]=[cx+(r-34)*Math.cos(a*Math.PI/180),cy-(r-34)*Math.sin(a*Math.PI/180)],[x1,y1]=[cx+(r-24)*Math.cos(a*Math.PI/180),cy-(r-24)*Math.sin(a*Math.PI/180)];g+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#4a4f57" stroke-width="2"/>`}
+  g+=`<text x="${cx}" y="${cy-70}" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="${C.mute}" letter-spacing="1">НАСТРОЕНИЕ</text><text x="${cx}" y="${cy-50}" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="${C.mute}" letter-spacing="1">ПРЕПОДАВАТЕЛЯ</text>`;
+  g+=`<text x="${cx-r}" y="${cy+32}" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="${C.mute}">хмурое</text><text x="${cx+r}" y="${cy+32}" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="${C.green}">отличное</text>`;
+  return g+`<g class="needle"><path d="M${cx-6} ${cy}L${cx} ${cy-158}L${cx+6} ${cy}Z" fill="${C.paper}"/></g><circle cx="${cx}" cy="${cy}" r="16" fill="#2b2f36" stroke="${C.paper}" stroke-width="3"/>`},
+ f9(){const gr='#5A9673';let g=`<defs><pattern id="sl" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#000" opacity=".28"/></pattern></defs><rect width="600" height="320" fill="#0e1311"/>`;
+  g+=`<rect x="190" y="34" width="220" height="44" rx="4" fill="#2c3a33" stroke="${gr}" stroke-width="2"/><text x="300" y="62" text-anchor="middle" font-family="IBM Plex Mono" font-size="14" fill="#9fc4a8" letter-spacing="1">ПРЕПОДАВАТЕЛЬ</text>`;
+  g+=`<rect x="180" y="128" width="240" height="40" rx="4" fill="#3a4a40"/><circle cx="246" cy="186" r="12" fill="#26332c"/><circle cx="354" cy="186" r="12" fill="#26332c"/>`;
+  g+=`<g opacity=".45"><rect x="60" y="236" width="200" height="34" rx="4" fill="#2c3a33"/><rect x="340" y="236" width="200" height="34" rx="4" fill="#2c3a33"/></g>`;
+  g+=`<g class="g-fade" style="--d:1600ms"><path d="M470 82v42M464 90l6-10 6 10M464 116l6 10 6-10" stroke="${C.gold}" stroke-width="2" fill="none"/><text x="482" y="100" font-family="IBM Plex Mono" font-size="13" fill="${C.gold}">≈ вытянутая</text><text x="482" y="116" font-family="IBM Plex Mono" font-size="13" fill="${C.gold}">рука</text></g>`;
+  g+=`<g class="g-pop" style="--d:1700ms"><rect x="166" y="114" width="268" height="94" fill="none" stroke="${C.red}" stroke-width="3" stroke-dasharray="26 10"/><rect x="166" y="210" width="210" height="22" fill="${C.red}"/><text x="174" y="226" font-family="IBM Plex Mono" font-size="13" font-weight="600" fill="#fff">ОБЪЕКТ ПОД НАБЛЮДЕНИЕМ</text></g>`;
+  g+=`<path d="M300 112v-10M300 214v10M160 160h-10M440 160h10" stroke="${C.red}" stroke-width="2"/>`;
+  g+=`<path d="M16 40V16h24M584 40V16h-24M16 280v24h24M584 280v24h-24" stroke="#9fc4a8" stroke-width="3" fill="none"/>`;
+  g+=`<circle class="blink" cx="38" cy="58" r="7" fill="${C.red}"/><text x="52" y="63" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="#9fc4a8">REC</text><text x="568" y="63" text-anchor="end" font-family="IBM Plex Mono" font-size="14" fill="#9fc4a8">CAM 01 · АУДИТОРИЯ</text><text x="568" y="296" text-anchor="end" id="camt" font-family="IBM Plex Mono" font-size="14" fill="#9fc4a8">08:59:42</text>`;
+  return g+`<rect width="600" height="320" fill="url(#sl)"/>`},
+ f10(){const P=[[220,10],[720,0],[1220,16],[980,250],[370,258]];let d=`M${P[0][0]} ${P[0][1]}`;
+  for(let i=1;i<=P.length;i++){const a=P[i-1],b=P[i%P.length];const mx=(a[0]+b[0])/2,my=Math.max(a[1],b[1])+70;d+=`Q${mx} ${my} ${b[0]} ${b[1]}`}
+  return `<path class="g-draw" pathLength="1" style="--d:2300ms" d="${d}" fill="none" stroke="${C.red}" stroke-width="3" stroke-linecap="round"/>`},
+ fp(){let g='';for(let i=0;i<9;i++){const rx=14+i*9,ry=20+i*11;g+=`<path d="M${100-rx} ${130+i*2}a${rx} ${ry} 0 0 1 ${rx*2} 0" fill="none" stroke="#3f5a49" stroke-width="3" stroke-dasharray="${30+i*7} 9" transform="rotate(${(i%3-1)*4} 100 120)"/>`}
+  for(let i=0;i<7;i++){const rx=10+i*11;g+=`<path d="M${100-rx} 140q${rx} ${40+i*8} ${rx*2} 0" fill="none" stroke="#3f5a49" stroke-width="3" stroke-dasharray="${24+i*6} 10"/>`}
+  return g+`<g class="scan"><rect x="0" y="10" width="200" height="3" fill="${C.green}"/><rect x="0" y="13" width="200" height="22" fill="${C.green}" opacity=".12"/></g>`}
+};
+function mug(n){const hair=['M70 70q30-40 80 0q-10-22-40-24q-30 2-40 24z','M66 84q-2-48 44-50q46 2 44 50q-8-30-44-30q-36 0-44 30z','M72 66q38-30 76 0l4 22q-40-28-84 0z'][n-1];
+ let g=`<rect width="220" height="230" fill="#c9ccc6"/>`;for(let i=0;i<9;i++)g+=`<line x1="0" x2="220" y1="${20+i*24}" y2="${20+i*24}" stroke="#9ea29b" stroke-width="${i%2?1:2}"/>`;
+ g+=`<ellipse cx="110" cy="92" rx="38" ry="46" fill="#23262c"/><path d="${hair}" fill="#111316"/><path d="M28 230Q36 150 110 146Q184 150 192 230Z" fill="#23262c"/>`;
+ return g+`<rect x="58" y="168" width="104" height="46" fill="#111316" stroke="${C.gold}" stroke-width="2"/><text x="110" y="187" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="${C.gold}" letter-spacing="1">ПОДОЗРЕВАЕМЫЙ</text><text x="110" y="208" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="19" fill="#fff">№ ${n}</text>`}
+for(const k in figs){const el=document.getElementById(k);if(el)try{el.innerHTML=figs[k]()}catch(e){}}
+[1,2,3].forEach(n=>{const el=document.getElementById('m'+n);if(el)el.innerHTML=mug(n)});
+
+/* ---------- sound (synthesised, off until asked) ---------- */
+let AC=null,snd=false,NB=null;
+function ensure(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}AC.resume&&AC.resume()}catch(e){AC=null}}
+function noise(t,dur,type,f,q,vol,f2){const s=AC.createBufferSource();s.buffer=NB;const bf=AC.createBiquadFilter();bf.type=type;bf.frequency.setValueAtTime(f,t);if(f2)bf.frequency.exponentialRampToValueAtTime(f2,t+dur);bf.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(bf).connect(g).connect(AC.destination);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+function tone(t,f0,f1,dur,vol,type='sine'){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
+function play(k){if(!snd||!AC)return;const t=AC.currentTime;try{
+ if(k=='tick')noise(t,.03,'bandpass',2600+Math.random()*900,1.4,.18);
+ else if(k=='thud'){tone(t,130,42,.32,.8);noise(t,.14,'lowpass',500,.7,.6)}
+ else if(k=='shutter'){noise(t,.04,'highpass',1800,.7,.45);noise(t+.07,.05,'highpass',1400,.7,.4)}
+ else if(k=='whoosh')noise(t,.5,'bandpass',300,.9,.4,2600);
+ else if(k=='static')noise(t,.55,'bandpass',1800,.5,.22,700);
+ else if(k=='beep')tone(t,1200,1200,.07,.06,'square');
+ else if(k=='boom'){tone(t,70,30,1.2,.9);noise(t,.8,'lowpass',300,.5,.5)}
+}catch(e){}}
+const bSnd=$('#bSnd');
+function setSound(on){snd=on;if(on)ensure();bSnd.setAttribute('aria-pressed',on);bSnd.textContent=on?'ЗВУК ВКЛ':'ЗВУК'}
+
+/* ---------- slide activation ---------- */
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const dl=el=>parseInt(getComputedStyle(el).getPropertyValue('--d'))||0;
+function typeIt(el){const full=el.dataset.t??(el.dataset.t=el.textContent.trim());if(RM){el.textContent=full;return}
+ el.innerHTML=`<span class="gh">${esc(full)}</span>`;let i=0;
+ const step=()=>{i++;el.innerHTML=esc(full.slice(0,i))+'<span class="cr"></span><span class="gh">'+esc(full.slice(i))+'</span>';if(full[i-1]!=' ')play('tick');if(i<full.length)later(step,24+Math.random()*34);else later(()=>{el.textContent=full},600)};
+ later(step,dl(el))}
+function count(el){const to=+el.dataset.to,p=el.dataset.p||'',s=el.dataset.s||'';const fmt=v=>p+Math.round(v).toLocaleString('ru-RU')+s;if(RM){el.textContent=fmt(to);return}
+ el.textContent=fmt(0);const d0=dl(el.closest('.r,.num,.st')||el);later(()=>{const t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/1300);el.textContent=fmt(to*(1-Math.pow(1-k,3)));if(k<1)timers.push(requestAnimationFrame(f)|0)};requestAnimationFrame(f)},d0+150)}
+function activate(el){timers.forEach(clearTimeout);timers=[];el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
+ el.querySelectorAll('.tw').forEach(typeIt);el.querySelectorAll('.cnt').forEach(count);
+ el.querySelectorAll('.slam').forEach(s=>later(()=>{play('thud');view.classList.remove('shake');void view.offsetWidth;view.classList.add('shake')},dl(s)+330));
+ $('#live').textContent=el.dataset.title||''}
+
+/* ---------- transitions ---------- */
+let cur=-1,busy=false;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const flash=()=>{const f=$('#fl');f.classList.remove('f');void f.offsetWidth;f.classList.add('f')};
+function chrome(n){$('#pg').textContent=`ЛИСТ ${String(n+1).padStart(2,'0')} / ${N}`;$('#code').textContent=S[n].dataset.code;$('#prog').style.width=((n+1)/N*100)+'%';try{history.replaceState(null,'','#s'+(n+1))}catch(e){}}
+function show(n,keep){const old=S[cur];if(old){old.classList.remove('cur');if(keep)old.classList.add(keep);else old.classList.remove('on');old.setAttribute('aria-hidden','true')}
+ const nw=S[n];nw.classList.add('cur');nw.removeAttribute('aria-hidden');cur=n;chrome(n);activate(nw);return old}
+async function go(n,back){if(busy||n<0||n>=N||n===cur)return;busy=true;
+ const type=RM?'cut':back?'fade':(S[n].dataset.tr||'shutter');
+ try{
+ if(type=='shutter'){stage.classList.add('shut');play('shutter');await wait(320);show(n);flash();await wait(90);stage.classList.remove('shut');await wait(380)}
+ else if(type=='redact'){const r=$('#rd');r.className='in';play('whoosh');await wait(440);show(n);r.className='out';await wait(500);r.className=''}
+ else if(type=='folder'){play('whoosh');const old=show(n,'flip');await wait(780);if(old)old.classList.remove('flip','on')}
+ else if(type=='glitch'){stage.classList.add('gl');play('static');await wait(280);show(n);await wait(340);stage.classList.remove('gl')}
+ else if(type=='zoom'){flash();play('whoosh');const old=show(n,'zout');S[n].classList.add('zin');await wait(900);S[n].classList.remove('zin');if(old)old.classList.remove('zout','on')}
+ else if(type=='fade'){const b=$('#bk');b.classList.add('on');stage.classList.add('shut');play('boom');await wait(700);show(n);b.classList.remove('on');await wait(250);stage.classList.remove('shut');await wait(400)}
+ else show(n);
+ }finally{busy=false}}
+const next=()=>go(cur+1),prev=()=>go(cur-1,true);
+
+/* ---------- boot sequence ---------- */
+const boot=$('#boot');let booted=false;
+const LINES=[['> ПОДКЛЮЧЕНИЕ К АРХИВУ F.B.A.I.',''],['> ПРОВЕРКА ОТПЕЧАТКА ............ ','OK','ok'],['> УРОВЕНЬ ДОПУСКА: ','TOP SECRET','hot'],['> ПОИСК: «ПЕРВАЯ ПАРТА» ........ ','НАЙДЕНО','ok'],['> ДЕЛО № 001 ГОТОВО К ОТКРЫТИЮ','']];
+async function runBoot(){const box=$('#lines');for(const [a,b,c] of LINES){const p=document.createElement('div');box.appendChild(p);for(let i=1;i<=a.length;i++){p.textContent=a.slice(0,i);await wait(RM?0:14)}
+  if(b){await wait(RM?0:260);const s=document.createElement('span');s.className=c;s.textContent=b;p.appendChild(s);play('beep')}await wait(RM?0:180)}
+ $('#bbtn').classList.add('v');$('#open').focus({preventScroll:true})}
+async function openCase(withSound){if(booted)return;booted=true;setSound(withSound);play('boom');boot.classList.add('gone');flash();await go(0)}
+$('#open').onclick=e=>{e.stopPropagation();openCase(false)};
+$('#openS').onclick=e=>{e.stopPropagation();openCase(true)};
+
+/* ---------- controls ---------- */
+$('#bNext').onclick=e=>{e.stopPropagation();next()};
+$('#bPrev').onclick=e=>{e.stopPropagation();prev()};
+bSnd.onclick=e=>{e.stopPropagation();setSound(!snd)};
+const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+$('#bFs').onclick=e=>{e.stopPropagation();fs()};
+stage.addEventListener('click',e=>{if(!booted||e.target.closest('button'))return;next()});
+addEventListener('keydown',e=>{
+ if(!booted){if(e.key=='Enter'||e.key==' '){e.preventDefault();openCase(false)}return}
+ const k=e.key;if(['ArrowRight','PageDown',' ','Enter'].includes(k)){if(k=='Enter'&&e.target.closest('button'))return;e.preventDefault();next()}
+ else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();prev()}
+ else if(k=='Home')go(0,true);else if(k=='End')go(N-1);
+ else if(k=='f'||k=='F'||k=='а'||k=='А')fs();else if(k=='m'||k=='M'||k=='ь'||k=='Ь')setSound(!snd)});
+let tx=null;stage.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+stage.addEventListener('touchend',e=>{if(tx==null||!booted)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50){dx<0?next():prev()}tx=null},{passive:true});
+
+/* ---------- scale + timecode ---------- */
+const fit=()=>stage.style.setProperty('--k',Math.min(innerWidth/1600,innerHeight/900));
+addEventListener('resize',fit);fit();
+const t0=performance.now(),tc=$('#tc'),camt=document.getElementById('camt');const p2=v=>String(v).padStart(2,'0');
+setInterval(()=>{const ms=performance.now()-t0,s=Math.floor(ms/1000);tc.textContent=`REC ${p2(Math.floor(s/3600))}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}:${p2(Math.floor(ms/40)%25)}`;
+ if(camt){const c=8*3600+59*60+42+s;camt.textContent=`${p2(Math.floor(c/3600)%24)}:${p2(Math.floor(c/60)%60)}:${p2(c%60)}`}},40);
+
+/* ---------- start ---------- */
+const m=location.hash.match(/^#s(\d+)$/);
+if(m&&+m[1]>=1&&+m[1]<=N){booted=true;boot.classList.add('gone');show(+m[1]-1)}else runBoot();
+}
+</script>
+</body>
+</html>
