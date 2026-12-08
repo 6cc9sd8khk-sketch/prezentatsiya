@@ -24,6 +24,8 @@ body{color:var(--ink);font:22px/1.4 var(--sans);-webkit-font-smoothing:antialias
 #view{position:absolute;inset:0;perspective:2400px}
 .slide{position:absolute;inset:0;padding:104px 80px 84px;visibility:hidden;background:radial-gradient(120% 90% at 50% 40%,#171a20 0%,var(--bg) 70%)}
 .slide.cur,.slide.flip,.slide.zout{visibility:visible}
+.slide.cur{animation:kb 40s cubic-bezier(.3,0,.6,1) both}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.035)}}
 .slide.flip{z-index:5;transform-origin:0 50%;animation:flip .75s cubic-bezier(.6,0,.4,1) both;backface-visibility:hidden}
 .slide.zout{z-index:5;animation:zout .7s cubic-bezier(.5,0,.3,1) both}
 .slide.zin{animation:zin .9s cubic-bezier(.2,.7,.2,1) both}
@@ -46,12 +48,12 @@ body{color:var(--ink);font:22px/1.4 var(--sans);-webkit-font-smoothing:antialias
 .ft button[aria-pressed=true]{background:var(--deep);border-color:var(--red)}
 #code{color:var(--gold)}
 /* overlays */
-#lbT,#lbB{position:absolute;left:0;right:0;height:452px;background:#000;z-index:60;transform:scaleY(0);transition:transform .3s cubic-bezier(.7,0,.3,1)}
+#lbT,#lbB{position:absolute;left:0;right:0;height:452px;background:#000;z-index:60;transform:scaleY(0);transition:transform .75s cubic-bezier(.7,0,.3,1)}
 #lbT{top:0;transform-origin:top}#lbB{bottom:0;transform-origin:bottom}
 #stage.shut #lbT,#stage.shut #lbB{transform:scaleY(1)}
-#rd{position:absolute;inset:0;z-index:60;background:#050506;clip-path:inset(0 100% 0 0);pointer-events:none;overflow:hidden;display:grid;align-content:center;gap:18px}
-#rd.in{clip-path:inset(0 0 0 0);transition:clip-path .42s cubic-bezier(.7,0,.3,1)}
-#rd.out{clip-path:inset(0 0 0 100%);transition:clip-path .48s cubic-bezier(.7,0,.3,1)}
+#rd{position:absolute;inset:0;z-index:68;background:#050506;clip-path:inset(0 100% 0 0);pointer-events:none;overflow:hidden;display:grid;align-content:center;gap:18px}
+#rd.in{clip-path:inset(0 0 0 0);transition:clip-path .6s cubic-bezier(.7,0,.3,1)}
+#rd.out{clip-path:inset(0 0 0 100%);transition:clip-path .9s cubic-bezier(.7,0,.3,1)}
 #rd div{font:700 64px/1 var(--head);letter-spacing:.2em;color:var(--red);white-space:nowrap;opacity:.9}
 #rd div:nth-child(2){color:#222;margin-left:-200px}
 #fl{position:absolute;inset:0;z-index:70;background:#fff;opacity:0;pointer-events:none}
@@ -64,6 +66,29 @@ body{color:var(--ink);font:22px/1.4 var(--sans);-webkit-font-smoothing:antialias
 #stage.gl #view{animation:gl .6s steps(1) both}
 @keyframes gl{0%{transform:none}12%{transform:translate(-18px,0) skewX(8deg);clip-path:inset(8% 0 55% 0)}24%{transform:translate(14px,4px);clip-path:inset(40% 0 22% 0)}36%{transform:translate(-6px,-3px) skewX(-6deg);clip-path:inset(0 0 70% 0)}48%{transform:translate(20px,0);clip-path:inset(62% 0 4% 0)}60%{transform:translate(-10px,0);clip-path:inset(20% 0 40% 0)}74%{transform:translate(4px,0);clip-path:none}100%{transform:none;clip-path:none}}
 @keyframes gls{0%{transform:translateY(0)}50%{transform:translateY(40px)}100%{transform:translateY(-30px);opacity:0}}
+#view.push{transform:scale(1.07);transition:transform 1.2s cubic-bezier(.5,0,.8,.5)}
+#card{position:absolute;inset:0;z-index:66;background:radial-gradient(70% 70% at 50% 50%,#0d0f12,#000);display:grid;place-content:center;justify-items:center;text-align:center;gap:22px;opacity:0;visibility:hidden;pointer-events:none;transform-origin:0 50%}
+#card.on{opacity:1;visibility:visible;transition:opacity .7s}
+#card .in{display:grid;justify-items:center;gap:22px}
+#card.on .in{animation:dolly 4s linear both}
+@keyframes dolly{from{transform:scale(1)}to{transform:scale(1.08)}}
+#card .k1{font:600 17px/1 var(--mono);letter-spacing:.42em;color:var(--red);opacity:0}
+#card .k2{font:700 128px/1 var(--head);letter-spacing:.06em;color:var(--paper);text-transform:uppercase;clip-path:inset(0 100% 0 0);white-space:nowrap}
+#card .k3{font:500 32px/1.25 var(--sans);color:var(--mute);opacity:0;max-width:1200px}
+#card .k4{width:560px;height:2px;background:var(--red);transform:scaleX(0)}
+#card .k5{font:500 18px/1 var(--mono);letter-spacing:.2em;color:#9fc4a8;min-height:18px}
+#card.on .k1{animation:gfade .6s .5s both}
+#card.on .k2{animation:wipe 1.1s .75s cubic-bezier(.7,0,.2,1) both}
+#card.on .k4{animation:growx 1.3s .9s cubic-bezier(.6,0,.2,1) both}
+#card.on .k3{animation:rise .9s 1.5s both}
+@keyframes wipe{to{clip-path:inset(0 0 0 0)}}
+#card.flipout{animation:cflip 1s cubic-bezier(.6,0,.4,1) both}
+@keyframes cflip{from{transform:perspective(2400px) rotateY(0)}to{transform:perspective(2400px) rotateY(-100deg)}}
+#card.zoomout{transform-origin:50% 50%;animation:czoom 1.1s cubic-bezier(.6,0,.3,1) both}
+@keyframes czoom{to{transform:scale(1.6);opacity:0}}
+#card.fadeout{opacity:0;transition:opacity 1.6s ease-in-out}
+#card.glout{animation:cgl .5s steps(1) both}
+@keyframes cgl{0%{transform:translate(-20px,0) skewX(10deg);clip-path:inset(10% 0 50% 0)}25%{transform:translate(16px,0);clip-path:inset(45% 0 20% 0)}50%{transform:translate(-8px,0);clip-path:inset(0 0 75% 0)}75%{transform:translate(24px,0);clip-path:inset(70% 0 5% 0)}100%{opacity:0}}
 #view.shake{animation:shake .38s cubic-bezier(.3,.7,.4,1)}
 @keyframes shake{20%{transform:translate(-7px,5px) rotate(-.25deg)}45%{transform:translate(6px,-4px)}70%{transform:translate(-3px,2px)}}
 #grain{position:absolute;inset:-60%;z-index:80;pointer-events:none;background-image:var(--noise);opacity:.075;animation:grain .9s steps(6) infinite}
@@ -249,7 +274,7 @@ figure{margin:0}
 #rot{position:fixed;left:12px;right:12px;top:12px;z-index:100;background:#1a1d22;border:1px solid #3a3f47;color:var(--paper);font:500 14px/1.4 var(--mono);padding:10px 14px;display:none}
 @media (orientation:portrait) and (max-width:700px){#rot{display:block}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (prefers-reduced-motion:reduce){.slide *,.slide{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important}#grain,#scr,.scan{animation:none}}
+@media (prefers-reduced-motion:reduce){#card *,#card .in{animation:none!important;opacity:1!important;clip-path:none!important;transform:none!important}.slide *,.slide{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important}#grain,#scr,.scan{animation:none}}
 </style>
 </head>
 <body>
@@ -554,14 +579,16 @@ figure{margin:0}
 
  <div id="gls"></div><div id="lbT"></div><div id="lbB"></div>
  <div id="rd"><div>CLASSIFIED ▮▮▮ CLASSIFIED ▮▮▮ CLASSIFIED ▮▮▮ CLASSIFIED</div><div>▮▮▮▮▮▮▮▮ ▮▮▮▮▮ ▮▮▮▮▮▮▮▮▮▮▮ ▮▮▮▮ ▮▮▮▮▮▮▮▮▮</div><div>TOP SECRET ▮▮▮ ДЕЛО № 001 ▮▮▮ TOP SECRET ▮▮▮ ДЕЛО № 001</div></div>
- <div id="bk"></div><div id="fl"></div>
+ <div id="bk"></div>
+ <div id="card" aria-hidden="true"><div class="in"><div class="k1" id="k1"></div><div class="k2" id="k2"></div><div class="k4"></div><div class="k3" id="k3"></div><div class="k5" id="k5"></div></div></div>
+ <div id="fl"></div>
  <div id="scr"></div><div id="vig"></div><div id="grain"></div>
 
  <div id="boot">
   <div class="bt">
    <div class="fp"><svg id="fp" viewBox="0 0 200 240" aria-hidden="true"></svg></div>
    <div class="lines" id="lines" aria-live="polite"></div>
-   <div class="bbtn" id="bbtn"><button id="open">ОТКРЫТЬ ДЕЛО</button><button id="openS" class="alt">ОТКРЫТЬ СО ЗВУКОМ</button></div>
+   <div class="bbtn" id="bbtn"><button id="openS">ОТКРЫТЬ СО ЗВУКОМ И МУЗЫКОЙ</button><button id="open" class="alt">БЕЗ ЗВУКА</button></div>
    <div class="keys">Управление: → или пробел — далее · ← — назад · F — во весь экран · M — звук · клик по слайду — далее</div>
   </div>
  </div>
@@ -665,10 +692,10 @@ for(const k in figs){const el=document.getElementById(k);if(el)try{el.innerHTML=
 [1,2,3].forEach(n=>{const el=document.getElementById('m'+n);if(el)el.innerHTML=mug(n)});
 
 /* ---------- sound (synthesised, off until asked) ---------- */
-let AC=null,snd=false,NB=null;
-function ensure(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}AC.resume&&AC.resume()}catch(e){AC=null}}
-function noise(t,dur,type,f,q,vol,f2){const s=AC.createBufferSource();s.buffer=NB;const bf=AC.createBiquadFilter();bf.type=type;bf.frequency.setValueAtTime(f,t);if(f2)bf.frequency.exponentialRampToValueAtTime(f2,t+dur);bf.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(bf).connect(g).connect(AC.destination);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
-function tone(t,f0,f1,dur,vol,type='sine'){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
+let AC=null,snd=false,NB=null,SFX=null;
+function ensure(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const cp=AC.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=4;cp.connect(AC.destination);SFX=AC.createGain();SFX.gain.value=.9;SFX.connect(cp);AC._cp=cp;NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}AC.resume&&AC.resume()}catch(e){AC=null}}
+function noise(t,dur,type,f,q,vol,f2,dest){const s=AC.createBufferSource();s.buffer=NB;const bf=AC.createBiquadFilter();bf.type=type;bf.frequency.setValueAtTime(f,t);if(f2)bf.frequency.exponentialRampToValueAtTime(f2,t+dur);bf.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(bf).connect(g).connect(dest||SFX||AC.destination);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+function tone(t,f0,f1,dur,vol,type='sine',dest){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(dest||SFX||AC.destination);o.start(t);o.stop(t+dur+.02)}
 function play(k){if(!snd||!AC)return;const t=AC.currentTime;try{
  if(k=='tick')noise(t,.03,'bandpass',2600+Math.random()*900,1.4,.18);
  else if(k=='thud'){tone(t,130,42,.32,.8);noise(t,.14,'lowpass',500,.7,.6)}
@@ -677,9 +704,54 @@ function play(k){if(!snd||!AC)return;const t=AC.currentTime;try{
  else if(k=='static')noise(t,.55,'bandpass',1800,.5,.22,700);
  else if(k=='beep')tone(t,1200,1200,.07,.06,'square');
  else if(k=='boom'){tone(t,70,30,1.2,.9);noise(t,.8,'lowpass',300,.5,.5)}
+ else if(k=='riser')riser(t,2.6);
+ else if(k=='braam')braam(t,false);else if(k=='BRAAM')braam(t,true);
+ else if(k=='hit'){tone(t,90,40,.6,.6);noise(t,.25,'lowpass',900,.6,.35);tone(t,1760,1760,1.4,.03,'sine')}
 }catch(e){}}
+/* riser: noise sweep + rising detuned saws, swells then cuts */
+function riser(t,d){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const bf=AC.createBiquadFilter();bf.type='bandpass';bf.Q.value=1.6;bf.frequency.setValueAtTime(220,t);bf.frequency.exponentialRampToValueAtTime(4200,t+d);
+ const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.32,t+d*.96);g.gain.linearRampToValueAtTime(0,t+d+.04);s.connect(bf).connect(g).connect(SFX);s.start(t);s.stop(t+d+.1);
+ const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(300,t);lp.frequency.exponentialRampToValueAtTime(2400,t+d);const g2=AC.createGain();g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(.1,t+d*.96);g2.gain.linearRampToValueAtTime(0,t+d+.04);lp.connect(g2).connect(SFX);
+ [0,9,-11].forEach(dt=>{const o=AC.createOscillator();o.type='sawtooth';o.detune.value=dt;o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(440,t+d);o.connect(lp);o.start(t);o.stop(t+d+.1)})}
+/* braam: low brass-like cinematic hit */
+function braam(t,big){const r=MUS?MUS.root:73.42,len=big?4.2:2.8;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=3;lp.frequency.setValueAtTime(90,t);lp.frequency.exponentialRampToValueAtTime(big?1300:900,t+.12);lp.frequency.exponentialRampToValueAtTime(160,t+len);
+ const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(big?.55:.4,t+.06);g.gain.exponentialRampToValueAtTime(.001,t+len);lp.connect(g).connect(SFX);
+ [[r/2,0],[r/2,14],[r/2,-14],[r,7],[r*1.5,-6],big?[r*1.189,4]:null].forEach(v=>{if(!v)return;const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=v[0];o.detune.value=v[1];o.connect(lp);o.start(t);o.stop(t+len+.05)});
+ tone(t,62,28,big?2.4:1.6,1);noise(t,big?2.2:1.4,'lowpass',260,.4,.5)}
+
+/* ---------- score: generative tension music ---------- */
+const MOODS={
+ tense:{root:73.42,third:1.189,bpm:62,heart:.8,tick:1,lp:280,pad:8,vol:.5},
+ dark:{root:69.3,third:1.189,bpm:80,heart:1,tick:1,lp:220,pad:6,vol:.55},
+ calm:{root:73.42,third:1.26,bpm:58,heart:0,tick:0,lp:700,pad:2,vol:.42},
+ final:{root:73.42,third:1.26,bpm:56,heart:.35,tick:0,lp:900,pad:2,vol:.45}};
+let MUS=null;
+function musicStart(){if(!AC||MUS)return;const t=AC.currentTime;
+ const out=AC.createGain();out.gain.value=0;out.connect(AC._cp);
+ const dl=AC.createDelay(1);dl.delayTime.value=.42;const fb=AC.createGain();fb.gain.value=.42;const df=AC.createBiquadFilter();df.type='lowpass';df.frequency.value=1500;dl.connect(df).connect(fb).connect(dl);df.connect(out);
+ const bus=AC.createGain();bus.connect(out);const wet=AC.createGain();wet.gain.value=.5;bus.connect(wet).connect(dl);
+ const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=280;lp.Q.value=5;lp.connect(bus);
+ const lfo=AC.createOscillator();lfo.frequency.value=.06;const lg=AC.createGain();lg.gain.value=110;lfo.connect(lg).connect(lp.frequency);lfo.start();
+ const mk=(mul,dt,type,v)=>{const o=AC.createOscillator();o.type=type;o.frequency.value=73.42*mul;o.detune.value=dt;const g=AC.createGain();g.gain.value=v;o.connect(g).connect(lp);o.start();return {o,mul}};
+ const osc=[mk(1,0,'sawtooth',.13),mk(1,8,'sawtooth',.13),mk(1.5,-5,'sawtooth',.06),mk(1.189,3,'triangle',.07),mk(.5,0,'sine',.45)];
+ MUS={out,bus,lp,osc,lfo,root:73.42,m:MOODS.tense,next:t+.2,beat:0,duck:false};
+ MUS.timer=setInterval(sched,90);setMood(MUS.mood||'tense',4)}
+function musicStop(){if(!MUS)return;const M=MUS;MUS=null;clearInterval(M.timer);const t=AC.currentTime;M.out.gain.cancelScheduledValues(t);M.out.gain.setValueAtTime(M.out.gain.value,t);M.out.gain.linearRampToValueAtTime(0,t+.8);setTimeout(()=>{M.osc.forEach(x=>{try{x.o.stop()}catch(e){}});try{M.lfo.stop()}catch(e){}},1000)}
+let moodWant='tense';
+function setMood(name,fade=2.5){moodWant=name;if(!MUS)return;const m=MOODS[name]||MOODS.tense,t=AC.currentTime;MUS.m=m;MUS.root=m.root;
+ MUS.osc.forEach((x,i)=>{const mul=i==3?m.third:x.mul;x.o.frequency.cancelScheduledValues(t);x.o.frequency.setValueAtTime(x.o.frequency.value,t);x.o.frequency.exponentialRampToValueAtTime(m.root*mul,t+fade)});
+ MUS.lp.frequency.cancelScheduledValues(t);MUS.lp.frequency.setValueAtTime(MUS.lp.frequency.value,t);MUS.lp.frequency.linearRampToValueAtTime(m.lp,t+fade);
+ if(!MUS.duck)vol(m.vol,fade)}
+function vol(v,fade){if(!MUS)return;const g=MUS.out.gain,t=AC.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v,t+fade)}
+function duck(on){if(!MUS)return;MUS.duck=on;vol(on?.12:MUS.m.vol,on?.8:1.6)}
+function sched(){if(!MUS)return;const M=MUS,m=M.m;while(M.next<AC.currentTime+.35){const t=M.next,b=M.beat++;
+  if(m.heart&&!M.duck){const v=.5*m.heart;tone(t,64,36,.22,v,'sine',M.out);tone(t+.24,58,34,.2,v*.6,'sine',M.out)}
+  if(m.tick&&!M.duck)noise(t+30/m.bpm,.025,'bandpass',b%2?3100:2300,4,.09,0,M.out);
+  if(b%m.pad==0){const sc=m.third>1.2?[4,5,6,8,7.5]:[4,4.757,6,8,5.34];const f=m.root*sc[(b/m.pad|0)%sc.length]*(Math.random()<.3?2:1);
+   const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(m.tick?.045:.06,t+1.2);g.gain.exponentialRampToValueAtTime(.0001,t+4.5);o.connect(g).connect(M.bus);o.start(t);o.stop(t+4.6)}
+  M.next+=60/m.bpm}}
 const bSnd=$('#bSnd');
-function setSound(on){snd=on;if(on)ensure();bSnd.setAttribute('aria-pressed',on);bSnd.textContent=on?'ЗВУК ВКЛ':'ЗВУК'}
+function setSound(on){snd=on;if(on){ensure();musicStart();setMood(moodWant)}else musicStop();bSnd.setAttribute('aria-pressed',on);bSnd.textContent=on?'ЗВУК ВКЛ':'ЗВУК'}
 
 /* ---------- slide activation ---------- */
 let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
@@ -701,17 +773,54 @@ const flash=()=>{const f=$('#fl');f.classList.remove('f');void f.offsetWidth;f.c
 function chrome(n){$('#pg').textContent=`ЛИСТ ${String(n+1).padStart(2,'0')} / ${N}`;$('#code').textContent=S[n].dataset.code;$('#prog').style.width=((n+1)/N*100)+'%';try{history.replaceState(null,'','#s'+(n+1))}catch(e){}}
 function show(n,keep){const old=S[cur];if(old){old.classList.remove('cur');if(keep)old.classList.add(keep);else old.classList.remove('on');old.setAttribute('aria-hidden','true')}
  const nw=S[n];nw.classList.add('cur');nw.removeAttribute('aria-hidden');cur=n;chrome(n);activate(nw);return old}
-async function go(n,back){if(busy||n<0||n>=N||n===cur)return;busy=true;
+const EP=[
+ ['ДЕЛО № 001','Влияние первой парты на результаты тестирования','tense'],
+ ['УЛИКА № 1','Расстояние до преподавателя','tense'],
+ ['УЛИКА № 2','Не всё зависит от места','tense'],
+ ['УЛИКА № 3','Внимание и вовлечённость','tense'],
+ ['ДОПРОС','Свидетели. Уровень волнения','dark'],
+ ['ПОДОЗРЕВАЕМЫЕ','Результаты тестирования','dark'],
+ ['МАТЕРИАЛЫ ДЕЛА','Плюсы и минусы первой парты','tense'],
+ ['НЕОЖИДАННАЯ НАХОДКА','Главный плюс','calm'],
+ ['ГЛАВНЫЙ МОТИВ','Главный минус','dark'],
+ ['РАПОРТ','Заключение доклада','tense'],
+ ['ВЕРДИКТ','Дело закрыто','final']];
+const BIG=new Set([0,5,8,10]);
+let skips=[],ff=false;const sw=ms=>ff?Promise.resolve():new Promise(r=>{const id=setTimeout(r,ms);skips.push(()=>{clearTimeout(id);r()})});
+const card=$('#card');
+async function typeLine(el,txt){el.textContent='';for(let i=1;i<=txt.length;i++){el.textContent=txt.slice(0,i);if(txt[i-1]!=' ')play('tick');await sw(28)}}
+async function go(n,back){if(n<0||n>=N||n===cur)return;if(busy){if(!back){ff=true;skips.forEach(f=>f());skips=[]}return}busy=true;
  const type=RM?'cut':back?'fade':(S[n].dataset.tr||'shutter');
  try{
- if(type=='shutter'){stage.classList.add('shut');play('shutter');await wait(320);show(n);flash();await wait(90);stage.classList.remove('shut');await wait(380)}
- else if(type=='redact'){const r=$('#rd');r.className='in';play('whoosh');await wait(440);show(n);r.className='out';await wait(500);r.className=''}
- else if(type=='folder'){play('whoosh');const old=show(n,'flip');await wait(780);if(old)old.classList.remove('flip','on')}
- else if(type=='glitch'){stage.classList.add('gl');play('static');await wait(280);show(n);await wait(340);stage.classList.remove('gl')}
- else if(type=='zoom'){flash();play('whoosh');const old=show(n,'zout');S[n].classList.add('zin');await wait(900);S[n].classList.remove('zin');if(old)old.classList.remove('zout','on')}
- else if(type=='fade'){const b=$('#bk');b.classList.add('on');stage.classList.add('shut');play('boom');await wait(700);show(n);b.classList.remove('on');await wait(250);stage.classList.remove('shut');await wait(400)}
- else show(n);
- }finally{busy=false}}
+ if(back||RM){
+  if(type=='fade'){const b=$('#bk');b.classList.add('on');stage.classList.add('shut');play('whoosh');await wait(750);show(n);setMood(EP[n][2]);b.classList.remove('on');await wait(250);stage.classList.remove('shut');await wait(700)}
+  else{show(n);setMood(EP[n][2])}
+  return}
+ /* act 1 — camera pushes in, letterbox closes, music drops */
+ duck(true);play('riser');
+ if(cur>=0){view.classList.add('push');stage.classList.add('shut');await sw(900)}
+ /* act 2 — title card */
+ const ep=EP[n];
+ $('#k1').textContent=`F.B.A.I. · ДЕЛО № 001 · ЛИСТ ${String(n+1).padStart(2,'0')}/${N}`;
+ $('#k2').textContent=ep[0];$('#k3').textContent=ep[1];$('#k5').textContent='';
+ card.className='';void card.offsetWidth;card.className='on';
+ view.style.transition='none';view.classList.remove('push');void view.offsetWidth;view.style.transition='';
+ stage.classList.add('shut');
+ const mm=3+n*4,ss=7+n*13%50;
+ await sw(500);
+ typeLine($('#k5'),`● REC   АУДИТОРИЯ 214   09:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`);
+ await sw(1300);play(BIG.has(n)?'BRAAM':'braam');
+ await sw(1500);
+ /* act 3 — reveal the new scene */
+ setMood(ep[2],3);duck(false);
+ if(type=='shutter'){card.className='';show(n);play('shutter');flash();await wait(120);stage.classList.remove('shut');await wait(900)}
+ else if(type=='redact'){const r=$('#rd');r.className='in';play('whoosh');await wait(650);card.className='';show(n);stage.classList.remove('shut');r.className='out';await wait(950);r.className=''}
+ else if(type=='folder'){show(n);stage.classList.remove('shut');await wait(250);play('whoosh');card.className='on flipout';await wait(1050);card.className=''}
+ else if(type=='glitch'){show(n);stage.classList.remove('shut');stage.classList.add('gl');play('static');card.className='on glout';await wait(620);stage.classList.remove('gl');card.className=''}
+ else if(type=='zoom'){show(n);S[n].classList.add('zin');stage.classList.remove('shut');flash();play('whoosh');card.className='on zoomout';await wait(1150);S[n].classList.remove('zin');card.className=''}
+ else if(type=='fade'){show(n);stage.classList.remove('shut');card.className='on fadeout';await wait(1700);card.className=''}
+ else{card.className='';show(n);stage.classList.remove('shut')}
+ }finally{skips=[];ff=false;busy=false}}
 const next=()=>go(cur+1),prev=()=>go(cur-1,true);
 
 /* ---------- boot sequence ---------- */
@@ -719,7 +828,7 @@ const boot=$('#boot');let booted=false;
 const LINES=[['> ПОДКЛЮЧЕНИЕ К АРХИВУ F.B.A.I.',''],['> ПРОВЕРКА ОТПЕЧАТКА ............ ','OK','ok'],['> УРОВЕНЬ ДОПУСКА: ','TOP SECRET','hot'],['> ПОИСК: «ПЕРВАЯ ПАРТА» ........ ','НАЙДЕНО','ok'],['> ДЕЛО № 001 ГОТОВО К ОТКРЫТИЮ','']];
 async function runBoot(){const box=$('#lines');for(const [a,b,c] of LINES){const p=document.createElement('div');box.appendChild(p);for(let i=1;i<=a.length;i++){p.textContent=a.slice(0,i);await wait(RM?0:14)}
   if(b){await wait(RM?0:260);const s=document.createElement('span');s.className=c;s.textContent=b;p.appendChild(s);play('beep')}await wait(RM?0:180)}
- $('#bbtn').classList.add('v');$('#open').focus({preventScroll:true})}
+ $('#bbtn').classList.add('v');$('#openS').focus({preventScroll:true})}
 async function openCase(withSound){if(booted)return;booted=true;setSound(withSound);play('boom');boot.classList.add('gone');flash();await go(0)}
 $('#open').onclick=e=>{e.stopPropagation();openCase(false)};
 $('#openS').onclick=e=>{e.stopPropagation();openCase(true)};
@@ -732,8 +841,8 @@ const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.
 $('#bFs').onclick=e=>{e.stopPropagation();fs()};
 stage.addEventListener('click',e=>{if(!booted||e.target.closest('button'))return;next()});
 addEventListener('keydown',e=>{
- if(!booted){if(e.key=='Enter'||e.key==' '){e.preventDefault();openCase(false)}return}
- const k=e.key;if(['ArrowRight','PageDown',' ','Enter'].includes(k)){if(k=='Enter'&&e.target.closest('button'))return;e.preventDefault();next()}
+ if(!booted){if((e.key=='Enter'||e.key==' ')&&!e.target.closest('button')){e.preventDefault();openCase(true)}return}
+ const k=e.key;if(['ArrowRight','PageDown',' ','Enter'].includes(k)){if((k=='Enter'||k==' ')&&e.target.closest('button'))return;e.preventDefault();next()}
  else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();prev()}
  else if(k=='Home')go(0,true);else if(k=='End')go(N-1);
  else if(k=='f'||k=='F'||k=='а'||k=='А')fs();else if(k=='m'||k=='M'||k=='ь'||k=='Ь')setSound(!snd)});
