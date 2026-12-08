@@ -756,6 +756,27 @@ function sched(){if(!MUS)return;const M=MUS,m=M.m;while(M.next<AC.currentTime+.3
   if(b%m.pad==0){const sc=m.third>1.2?[4,5,6,8,7.5]:[4,4.757,6,8,5.34];const f=m.root*sc[(b/m.pad|0)%sc.length]*(Math.random()<.3?2:1);
    const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(m.tick?.045:.06,t+1.2);g.gain.exponentialRampToValueAtTime(.0001,t+4.5);o.connect(g).connect(M.bus);o.start(t);o.stop(t+4.6)}
   M.next+=60/m.bpm}}
+/* ---------- unique sound design for every transition ---------- */
+const K={
+ ticks(t,d,n,f){for(let i=0;i<n;i++){const x=d*(1-Math.pow(1-i/n,1.7));noise(t+x,.03,'bandpass',f+i*60,3,.16)}},
+ shut(t){noise(t,.04,'highpass',1800,.7,.5);noise(t+.07,.05,'highpass',1400,.7,.45)},
+ knock(t,v=.8){tone(t,190,80,.18,v);noise(t,.09,'bandpass',1300,1.2,v*.6)},
+ chord(t,fs,len,v,type='sine'){fs.forEach((f,i)=>tone(t+i*.03,f,f*.998,len,v,type))},
+ morse(t,code,f){let x=t;for(const c of code){if(c==' '){x+=.22;continue}const d=c=='.'?.07:.2;tone(x,f,f,d,.07,'square');x+=d+.07}return x}
+};
+const KIT=[
+ /* 01 open case   */ {pre:t=>riser(t,1.8), hit:t=>braam(t,true)},
+ /* 02 evidence 1  */ {pre:t=>{K.ticks(t,2.5,16,2400);riser(t+1.2,1.4)}, hit:t=>{K.shut(t);K.shut(t+.3);braam(t,false)}},
+ /* 03 evidence 2  */ {pre:t=>{for(let i=0;i<24;i++)noise(t+.3+i*.075+Math.random()*.03,.03,'bandpass',1600+Math.random()*1800,1.5,.22);noise(t+2.2,.3,'bandpass',700,.6,.3,2400)}, hit:t=>{tone(t,2093,2093,1.8,.09,'triangle');tone(t,3136,3136,1.2,.03);tone(t,95,40,.6,.7)}},
+ /* 04 evidence 3  */ {pre:t=>{[0,1.2].forEach(d=>{tone(t+d,1180,1120,1.3,.11);tone(t+d+.35,1180,1120,.8,.03)});[0,.9,1.8].forEach(d=>{tone(t+d,62,36,.22,.6);tone(t+d+.24,56,34,.2,.4)})}, hit:t=>{tone(t,1568,1480,2.4,.1);tone(t,55,30,1.4,.9);noise(t,1,'lowpass',200,.5,.4)}},
+ /* 05 interrogation */ {pre:t=>{tone(t,120,120,2.6,.05,'sawtooth');tone(t,240,241,2.6,.025,'square');for(let i=0;i<5;i++)noise(t+.4+i*.37*Math.random()+i*.2,.05,'highpass',4000,.7,.12)}, hit:t=>{noise(t,.5,'lowpass',380,.8,.8);tone(t,85,32,.9,1);tone(t,331,300,1.2,.06,'square');tone(t,477,452,1,.05,'square');noise(t+.1,.9,'bandpass',2600,12,.06)}},
+ /* 06 suspects    */ {pre:t=>{[0,.8,1.6].forEach(d=>{tone(t+d,1800,7000,.6,.018);K.shut(t+d+.62)})}, hit:t=>{braam(t,true);noise(t,.06,'highpass',2500,.7,.5)}},
+ /* 07 materials   */ {pre:t=>{noise(t+.2,1.1,'bandpass',350,1.2,.35,1100);K.knock(t+1.35,.5);noise(t+1.6,.6,'highpass',1500,.5,.12,4000)}, hit:t=>{tone(t,140,44,.4,1);noise(t,.16,'lowpass',600,.7,.8);noise(t+.05,.04,'highpass',3000,.7,.2)}},
+ /* 08 positive    */ {pre:t=>{[587,740,880,1175,1480,1760].forEach((f,i)=>tone(t+.3+i*.33,f,f,1.6,.05,'triangle'));noise(t+.5,2.2,'highpass',5000,.5,.04)}, hit:t=>{K.chord(t,[293.7,370,440,587,740],3.4,.05,'triangle');tone(t,73.4,73.4,2.6,.4);tone(t,2349,2349,2.6,.03)}},
+ /* 09 main motive */ {pre:t=>{tone(t,180,28,2.6,.35,'triangle');tone(t,90,22,2.6,.5);noise(t,2.6,'lowpass',500,.6,.25,60)}, hit:t=>{braam(t,true);tone(t,98,98,3,.12,'sawtooth');tone(t,138.6,138.6,3,.1,'sawtooth')}},
+ /* 10 report      */ {pre:t=>{const e=K.morse(t+.2,'... --- ...',880);noise(e,.3,'highpass',2000,.6,.12)}, hit:t=>{for(let i=0;i<10;i++)noise(t+i*.05,.025,'bandpass',2500+Math.random()*800,2,.2);tone(t,110,45,.7,.8)}},
+ /* 11 verdict     */ {pre:t=>{K.knock(t+.5,.9);K.knock(t+1.2,.9);K.knock(t+1.9,1)}, hit:t=>{braam(t,true);K.chord(t+.15,[146.8,220,293.7,370,440],4.5,.06,'triangle')}}];
+function kit(n,part){if(!snd||!AC)return;try{KIT[n][part](AC.currentTime)}catch(e){}}
 const bSnd=$('#bSnd');
 function setSound(on){snd=on;if(on){ensure();musicStart();setMood(moodWant)}else musicStop();bSnd.setAttribute('aria-pressed',on);bSnd.textContent=on?'ЗВУК ВКЛ':'ЗВУК'}
 
@@ -791,7 +812,7 @@ const EP=[
  ['ГЛАВНЫЙ МОТИВ','Главный минус','dark'],
  ['РАПОРТ','Заключение доклада','tense'],
  ['ВЕРДИКТ','Дело закрыто','final']];
-const BIG=new Set([0,5,8,10]);
+
 let skips=[],ff=false;const sw=ms=>ff?Promise.resolve():new Promise(r=>{const id=setTimeout(r,ms);skips.push(()=>{clearTimeout(id);r()})});
 const card=$('#card');
 async function typeLine(el,txt){el.textContent='';for(let i=1;i<=txt.length;i++){el.textContent=txt.slice(0,i);if(txt[i-1]!=' ')play('tick');await sw(28)}}
@@ -803,7 +824,7 @@ async function go(n,back){if(n<0||n>=N||n===cur)return;if(busy){if(!back){ff=tru
   else{show(n);setMood(EP[n][2])}
   return}
  /* act 1 — camera pushes in, letterbox closes, music drops */
- duck(true);play('riser');
+ duck(true);kit(n,'pre');
  if(cur>=0){view.classList.add('push');stage.classList.add('shut');await sw(900)}
  /* act 2 — title card */
  const ep=EP[n];
@@ -815,7 +836,7 @@ async function go(n,back){if(n<0||n>=N||n===cur)return;if(busy){if(!back){ff=tru
  const mm=3+n*4,ss=7+n*13%50;
  await sw(500);
  typeLine($('#k5'),`● REC   АУДИТОРИЯ 214   09:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`);
- await sw(1300);play(BIG.has(n)?'BRAAM':'braam');
+ await sw(1300);kit(n,'hit');
  await sw(1500);
  /* act 3 — reveal the new scene */
  setMood(ep[2],3);duck(false);
@@ -849,6 +870,8 @@ $('#openS').onclick=e=>{e.stopPropagation();openCase(true)};
 $('#bNext').onclick=e=>{e.stopPropagation();next()};
 $('#bPrev').onclick=e=>{e.stopPropagation();prev()};
 bSnd.onclick=e=>{e.stopPropagation();setSound(!snd)};
+let fsAuto=false;const autoFs=e=>{if(fsAuto)return;fsAuto=true;if(e&&e.key&&/^[fFаА]$/.test(e.key))return;try{if(!document.fullscreenElement&&document.fullscreenEnabled!==false)document.documentElement.requestFullscreen().catch(()=>{})}catch(x){}};
+addEventListener('pointerdown',autoFs,true);addEventListener('keydown',autoFs,true);
 const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 $('#bFs').onclick=e=>{e.stopPropagation();fs()};
 stage.addEventListener('click',e=>{if(!booted||e.target.closest('button'))return;next()});
