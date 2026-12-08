@@ -260,6 +260,8 @@ figure{margin:0}
 #boot.gone{opacity:0;pointer-events:none}
 .bt{width:900px;display:grid;grid-template-columns:200px 1fr;gap:50px;align-items:center}
 .lines{font:500 20px/1.7 var(--mono);color:#9fb7a6;min-height:240px}
+.gate{color:var(--gold);cursor:pointer}.gate i{font-style:normal;animation:blink 1.1s steps(2) infinite}.gate small{display:block;color:#5d636b;font-size:15px}
+#boot.wait{cursor:pointer}
 .lines .ok{color:var(--green)}.lines .hot{color:var(--red)}
 .fp svg{width:200px;height:240px;display:block}
 .scan{transform-box:view-box;animation:scan 1.6s ease-in-out infinite alternate}
@@ -588,7 +590,7 @@ figure{margin:0}
   <div class="bt">
    <div class="fp"><svg id="fp" viewBox="0 0 200 240" aria-hidden="true"></svg></div>
    <div class="lines" id="lines" aria-live="polite"></div>
-   <div class="bbtn" id="bbtn"><button id="openS">ОТКРЫТЬ СО ЗВУКОМ И МУЗЫКОЙ</button><button id="open" class="alt">БЕЗ ЗВУКА</button></div>
+   <div class="bbtn" id="bbtn"><button id="openS">ОТКРЫТЬ ДЕЛО</button><button id="open" class="alt">БЕЗ ЗВУКА</button></div>
    <div class="keys">Управление: → или пробел — далее · ← — назад · F — во весь экран · M — звук · клик по слайду — далее</div>
   </div>
  </div>
@@ -704,6 +706,10 @@ function play(k){if(!snd||!AC)return;const t=AC.currentTime;try{
  else if(k=='static')noise(t,.55,'bandpass',1800,.5,.22,700);
  else if(k=='beep')tone(t,1200,1200,.07,.06,'square');
  else if(k=='boom'){tone(t,70,30,1.2,.9);noise(t,.8,'lowpass',300,.5,.5)}
+ else if(k=='power'){tone(t,38,110,1.4,.3,'sawtooth');tone(t,55,55,1.8,.35);noise(t,.06,'highpass',2000,.7,.4);noise(t+.05,1.2,'bandpass',120,2,.25,900)}
+ else if(k=='scan'){tone(t,500,1500,.7,.05,'sine');tone(t+.75,1500,500,.7,.05,'sine');noise(t,1.4,'bandpass',3000,8,.05)}
+ else if(k=='granted'){tone(t,880,880,.18,.07,'square');tone(t+.16,1320,1320,.55,.07,'square');tone(t,110,55,1.2,.5)}
+ else if(k=='key')noise(t,.025,'bandpass',1800+Math.random()*1600,2,.12);
  else if(k=='riser')riser(t,2.6);
  else if(k=='braam')braam(t,false);else if(k=='BRAAM')braam(t,true);
  else if(k=='hit'){tone(t,90,40,.6,.6);noise(t,.25,'lowpass',900,.6,.35);tone(t,1760,1760,1.4,.03,'sine')}
@@ -826,9 +832,15 @@ const next=()=>go(cur+1),prev=()=>go(cur-1,true);
 /* ---------- boot sequence ---------- */
 const boot=$('#boot');let booted=false;
 const LINES=[['> ПОДКЛЮЧЕНИЕ К АРХИВУ F.B.A.I.',''],['> ПРОВЕРКА ОТПЕЧАТКА ............ ','OK','ok'],['> УРОВЕНЬ ДОПУСКА: ','TOP SECRET','hot'],['> ПОИСК: «ПЕРВАЯ ПАРТА» ........ ','НАЙДЕНО','ok'],['> ДЕЛО № 001 ГОТОВО К ОТКРЫТИЮ','']];
-async function runBoot(){const box=$('#lines');for(const [a,b,c] of LINES){const p=document.createElement('div');box.appendChild(p);for(let i=1;i<=a.length;i++){p.textContent=a.slice(0,i);await wait(RM?0:14)}
-  if(b){await wait(RM?0:260);const s=document.createElement('span');s.className=c;s.textContent=b;p.appendChild(s);play('beep')}await wait(RM?0:180)}
- $('#bbtn').classList.add('v');$('#openS').focus({preventScroll:true})}
+let gateGo=null;
+async function runBoot(){const box=$('#lines');
+ if(!RM){const g=document.createElement('div');g.className='gate';g.innerHTML='&gt; ПРИЛОЖИТЕ ПАЛЕЦ К СКАНЕРУ<i>▮</i><small>нажмите в любом месте или любую клавишу</small>';box.appendChild(g);boot.classList.add('wait');
+  await new Promise(r=>gateGo=r);gateGo=null;boot.classList.remove('wait');g.remove();setSound(true);play('power');await wait(900)}
+ let li=0;for(const [a,b,c] of LINES){const p=document.createElement('div');box.appendChild(p);if(li==1)play('scan');
+  for(let i=1;i<=a.length;i++){p.textContent=a.slice(0,i);if(i%2&&a[i-1]!='.'&&a[i-1]!=' ')play('key');await wait(RM?0:16)}
+  if(b){await wait(RM?0:li==1?700:320);const s=document.createElement('span');s.className=c;s.textContent=b;p.appendChild(s);play(c=='hot'?'hit':'beep')}await wait(RM?0:240);li++}
+ play('granted');$('#bbtn').classList.add('v');$('#openS').focus({preventScroll:true})}
+boot.addEventListener('click',()=>{if(gateGo)gateGo()});
 async function openCase(withSound){if(booted)return;booted=true;setSound(withSound);play('boom');boot.classList.add('gone');flash();await go(0)}
 $('#open').onclick=e=>{e.stopPropagation();openCase(false)};
 $('#openS').onclick=e=>{e.stopPropagation();openCase(true)};
@@ -841,7 +853,7 @@ const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.
 $('#bFs').onclick=e=>{e.stopPropagation();fs()};
 stage.addEventListener('click',e=>{if(!booted||e.target.closest('button'))return;next()});
 addEventListener('keydown',e=>{
- if(!booted){if((e.key=='Enter'||e.key==' ')&&!e.target.closest('button')){e.preventDefault();openCase(true)}return}
+ if(!booted){if(gateGo){e.preventDefault();gateGo();return}if((e.key=='Enter'||e.key==' ')&&!e.target.closest('button')&&$('#bbtn').classList.contains('v')){e.preventDefault();openCase(true)}return}
  const k=e.key;if(['ArrowRight','PageDown',' ','Enter'].includes(k)){if((k=='Enter'||k==' ')&&e.target.closest('button'))return;e.preventDefault();next()}
  else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();prev()}
  else if(k=='Home')go(0,true);else if(k=='End')go(N-1);
